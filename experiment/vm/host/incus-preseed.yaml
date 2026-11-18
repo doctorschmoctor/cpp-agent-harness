@@ -1,0 +1,28 @@
+# `incus admin init --preseed` input for the cpph host (setup_host.sh applies it once).
+# - storage pool `cpph`: btrfs in a sparse 30 GiB loop file under /var/lib/incus, so
+#   instances are copy-on-write clones of the golden image (fast, small).
+# - network `cpphbr0`: IPv4 NAT bridge, no IPv6. Its firewall is cpph-host.nft, not Incus.
+config: {}
+storage_pools:
+  - name: cpph
+    driver: btrfs
+    config:
+      size: 30GiB
+networks:
+  - name: cpphbr0
+    type: bridge
+    config:
+      ipv4.address: 10.77.41.1/24
+      ipv4.nat: "true"
+      ipv6.address: none
+profiles:
+  - name: default
+    devices:
+      root:
+        type: disk
+        path: /
+        pool: cpph
+      eth0:
+        type: nic
+        name: eth0
+        network: cpphbr0

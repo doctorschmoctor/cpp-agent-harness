@@ -1,0 +1,50 @@
+#!/usr/sbin/nft -f
+# Host-side firewall for cpph containers on the shared host shift-01.
+# Scope: only traffic entering from the Incus bridge `cpphbr0`. Nothing else on the host
+# is filtered, except forwarding, which was off before Incus and stays off for every
+# interface other than cpphbr0. The guest images also carry their own egress table
+# (guest/egress.nft); this table is the layer that root inside a container cannot change.
+#
+# Containers may reach:   the bridge gateway for DHCP and DNS only; the public internet.
+# Containers may not reach: this host on any address or port (other users' services,
+#   postgres, ssh, web apps), each other, 155.246.0.0/16 (the campus network, which uses
+#   public addresses), private, CGNAT, loopback, link-local, multicast, reserved ranges,
+#   or anything over IPv6.
+#
+# Tables are created idempotently and deleted only by name; no `flush ruleset`.
+
+table inet cpph_host
+delete table inet cpph_host
+table inet cpph_host {
+  chain input {
+    type filter hook input priority filter + 10; policy accept;
+    iifname "cpphbr0" udp dport { 53, 67 } accept
+    iifname "cpphbr0" tcp dport 53 accept
+    iifname "cpphbr0" ct state established,related accept
+    iifname "cpphbr0" counter reject
+  }
+
+  chain forward {
+    type filter hook forward priority filter + 10; policy accept;
+    iifname "cpphbr0" meta nfproto ipv6 counter drop
+    iifname "cpphbr0" ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 155.246.0.0/16,
+                                 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.168.0.0/16,
+                                 198.18.0.0/15, 224.0.0.0/4, 240.0.0.0/4 } counter reject
+    iifname "cpphbr0" oifname != "cpphbr0" accept
+    oifname "cpphbr0" ct state established,related accept
+    # Forwarding was disabled before Incus; keep it that way for everything else.
+    counter drop
+  }
+}
+
+# Container-to-container frames are switched inside the bridge and never reach the inet
+# forward hook; drop all port-to-port forwarding on cpphbr0. Traffic to the gateway
+# (the host side of the bridge) is not forwarded and is handled by the input chain above.
+table bridge cpph_l2
+delete table bridge cpph_l2
+table bridge cpph_l2 {
+  chain forward {
+    type filter hook forward priority filter; policy accept;
+    meta ibrname "cpphbr0" counter drop
+  }
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=cpph host firewall for the Incus bridge cpphbr0
+Before=incus.service incus.socket
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/cpph-host/cpph-host.nft
+ExecStop=-/usr/sbin/nft delete table inet cpph_host
+ExecStop=-/usr/sbin/nft delete table bridge cpph_l2
+
+[Install]
+WantedBy=multi-user.target
