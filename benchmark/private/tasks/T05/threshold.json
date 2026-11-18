@@ -1,0 +1,28 @@
+{
+  "task": "T05",
+  "ratio_threshold": 0.5,
+  "blocks": 10,
+  "reps_per_block": 5,
+  "warmups": 2,
+  "min_valid_blocks": 8,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 541,
+  "confidence": 0.95,
+  "memory_ratio_limit": 1.25,
+  "rss_ratio_limit": 1.5,
+  "memory_runs": 3,
+  "massif_ratio_limit": 1.5,
+  "calibration": {
+    "base_ms": 1022.2,
+    "reference_ms": 50.8,
+    "reference_ratio_median": 0.044,
+    "reference_ratio_ucb": 0.046,
+    "unchanged_ratio_ucb_max": 1.097,
+    "base_peak_live_bytes": 37748736,
+    "reference_peak_live_bytes": 15029352,
+    "machine": "OrbStack VM tb-dev-b (Ubuntu 24.04 arm64, clang 18.1.3, 11 vCPUs) on Apple M6 host, shared with 4 other building agents",
+    "date": "2026-11-17",
+    "load_avg_range": "7 to 24",
+    "status": "provisional: measured under concurrent load; recalibrate serially in the golden image before freezing"
+  }
+}

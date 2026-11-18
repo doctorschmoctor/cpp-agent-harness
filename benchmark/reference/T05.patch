@@ -1,0 +1,105 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..ab2a999 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -1,10 +1,47 @@
+ #include "streambench/rolling.hpp"
+ 
+-#include <algorithm>
+ #include <stdexcept>
++#include <string_view>
++#include <unordered_map>
+ 
+ namespace streambench {
+ 
++namespace {
++
++// FIFO of event indices backed by a vector; the consumed prefix is dropped
++// once it makes up half of the storage.
++class IndexQueue {
++public:
++    bool empty() const { return head_ == items_.size(); }
++    std::size_t size() const { return items_.size() - head_; }
++    std::size_t front() const { return items_[head_]; }
++    std::size_t back() const { return items_.back(); }
++    void push_back(std::size_t index) { items_.push_back(index); }
++    void pop_back() { items_.pop_back(); }
++    void pop_front() {
++        ++head_;
++        if (head_ == items_.size()) {
++            items_.clear();
++            head_ = 0;
++        } else if (head_ >= 32 && head_ * 2 >= items_.size()) {
++            items_.erase(items_.begin(), items_.begin() + static_cast<std::ptrdiff_t>(head_));
++            head_ = 0;
++        }
++    }
++
++private:
++    std::vector<std::size_t> items_;
++    std::size_t head_ = 0;
++};
++
++struct KeyState {
++    IndexQueue in_window;  // all of the key's events in the window
++    IndexQueue min_queue;  // increasing values; ties keep the newest
++    IndexQueue max_queue;  // decreasing values; ties keep the newest
++};
++
++}  // namespace
++
+ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::int64_t window) {
+     if (window <= 0) {
+         throw std::invalid_argument("window must be positive");
+@@ -16,22 +53,38 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+     }
+ 
+     std::vector<RollingPoint> points;
++    points.reserve(events.size());
++    std::unordered_map<std::string_view, KeyState> states;
+     for (std::size_t i = 0; i < events.size(); ++i) {
+         const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
+-            }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
+-            }
++        const double value = current.value;
++        KeyState& state = states[std::string_view(current.key)];
++
++        auto expired = [&](std::size_t j) { return current.timestamp - events[j].timestamp >= window; };
++        while (!state.in_window.empty() && expired(state.in_window.front())) {
++            state.in_window.pop_front();
++        }
++        while (!state.min_queue.empty() && expired(state.min_queue.front())) {
++            state.min_queue.pop_front();
++        }
++        while (!state.max_queue.empty() && expired(state.max_queue.front())) {
++            state.max_queue.pop_front();
++        }
++
++        state.in_window.push_back(i);
++        while (!state.min_queue.empty() && !(events[state.min_queue.back()].value < value)) {
++            state.min_queue.pop_back();
++        }
++        state.min_queue.push_back(i);
++        while (!state.max_queue.empty() && !(value < events[state.max_queue.back()].value)) {
++            state.max_queue.pop_back();
+         }
++        state.max_queue.push_back(i);
++
++        RollingPoint point;
++        point.count = state.in_window.size();
++        point.min = events[state.min_queue.front()].value;
++        point.max = events[state.max_queue.front()].value;
+         points.push_back(point);
+     }
+     return points;

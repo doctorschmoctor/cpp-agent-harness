@@ -1,0 +1,15 @@
+{
+  "id": "T05",
+  "title": "Speed up rolling per-key statistics",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/rolling/**", "include/streambench/rolling.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 2000 --seed 7 --key-style mixed --output build/rolling-workload.csv",
+  "public_bench": "./build/bench/streambench_bench --op rolling --input build/rolling-workload.csv --param window=1000000",
+  "public_memprobe": "./build/bench/streambench_memprobe --op rolling --input build/rolling-workload.csv --param window=1000000 --warmup 0 --reps 1",
+  "operation": "streambench::rolling_stats(const std::vector<Event>&, std::int64_t window) on events already loaded and ordered by timestamp",
+  "workload": "Held-out event stream of 600,000 events over 1,500 keys with a skewed key distribution and mostly long keys (dotted and path-like names over 30 bytes, some UTF-8), a 1.2 s window (private generator, seed in benchmark/private).",
+  "objective": "Median wall time of one rolling_stats call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}

@@ -1,0 +1,44 @@
+{
+  "task": "T05",
+  "op": "rolling",
+  "perf": {
+    "kind": "csv",
+    "seed": 5052026117,
+    "spec": {
+      "events": 600000,
+      "keys": 1500,
+      "skew": 1.2,
+      "key_styles": {
+        "short": 1,
+        "medium": 2,
+        "long": 4,
+        "utf8": 1
+      },
+      "header": true
+    },
+    "params": {
+      "window": 1200000
+    }
+  },
+  "hidden_tests": {
+    "seed": 5119382023
+  },
+  "memory": {
+    "kind": "csv",
+    "seed": 5302026117,
+    "spec": {
+      "events": 30000,
+      "keys": 400,
+      "skew": 1.2,
+      "key_styles": {
+        "short": 1,
+        "medium": 2,
+        "long": 4,
+        "utf8": 1
+      },
+      "header": true
+    },
+    "params": {}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS). memory: reduced held-out workload for valgrind massif; the evaluator runs it with perf.params (window 1.2 s). The bench driver sorts events by timestamp before timing."
+}
