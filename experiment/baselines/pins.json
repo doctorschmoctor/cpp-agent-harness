@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "recorded": "2026-11-17",
+  "cache_root": "../baseline-cache (sibling of the repository)",
+  "subject_model": {
+    "codex": {"model": "gpt-6.1-terra", "model_reasoning_effort": "high"},
+    "claude-code": {"model": "UNDECIDED (fallback host only)", "effort": "UNDECIDED"}
+  },
+  "hosts": {
+    "codex": {
+      "preferred": true,
+      "executable": "/opt/homebrew/bin/codex",
+      "version": "codex-cli 0.167.0",
+      "source": {"url": "https://github.com/openai/codex", "ref": "rust-v0.167.0", "sha": "086ccc833bc9cf01024ad2dd6af7dbd421b6bf9a"},
+      "env": {
+        "HOME": "{home}",
+        "CODEX_HOME": "{codex_home}",
+        "TMPDIR": "{tmp}"
+      },
+      "env_from_runner": ["PATH"],
+      "argv": [
+        "codex", "exec", "--json",
+        "-m", "gpt-6.1-terra",
+        "-c", "model_reasoning_effort=\"high\"",
+        "-c", "agents.default_subagent_model=\"gpt-6.1-terra\"",
+        "-c", "agents.default_subagent_reasoning_effort=\"high\"",
+        "--sandbox", "workspace-write",
+        "-c", "sandbox_workspace_write.network_access=false",
+        "-c", "web_search=\"disabled\"",
+        "-c", "skills.bundled.enabled=false",
+        "--disable", "memories",
+        "--disable", "apps",
+        "--disable", "plugins",
+        "--disable", "remote_plugin",
+        "--disable", "plugin_discovery_prefetch",
+        "--ignore-rules",
+        "--color", "never",
+        "-C", "{workspace}"
+      ],
+      "pending_runner_items": [
+        "read-deny permissions profile for the repository, baseline-cache, results and the user's real ~/.codex ~/.claude ~/.agents (see HOST.md); verify with `codex sandbox` before pilot",
+        "wall-clock timeout enforced by the runner (codex exec has no max-turns/timeout flag)"
+      ],
+      "pricing": {
+        "source": "https://developers.openai.com/api/docs/pricing (Standard table, fetched 2026-11-17)",
+        "model": "gpt-6.1-terra",
+        "usd_per_1m": {"input": 1.00, "cached_input": 0.05, "cache_write_30m": 1.25, "cache_write_12h": 2.50, "output": 5.00},
+        "usd_per_1m_long_context_over_272k_input": {"input": 2.00, "cached_input": 0.10, "cache_write_30m": 2.50, "cache_write_12h": 5.00, "output": 7.50},
+        "note": "estimate only; runs are billed to a ChatGPT subscription, not per token"
+      },
+      "state_paths": []
+    },
+    "claude-code": {
+      "preferred": false,
+      "executable": "/opt/homebrew/bin/claude",
+      "version": "2.1.311 (Claude Code)",
+      "env": {
+        "HOME": "{home}",
+        "CLAUDE_CONFIG_DIR": "{claude_config}",
+        "TMPDIR": "{tmp}",
+        "DISABLE_AUTOUPDATER": "1",
+        "DISABLE_TELEMETRY": "1",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+        "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS": "1",
+        "CLAUDE_CODE_SUBAGENT_MODEL": "{claude_model}",
+        "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"
+      },
+      "env_from_runner": ["PATH", "CLAUDE_CODE_OAUTH_TOKEN"],
+      "argv": [
+        "claude", "-p",
+        "--output-format", "stream-json", "--verbose", "--include-hook-events",
+        "--model", "{claude_model}", "--effort", "{claude_effort}",
+        "--permission-mode", "bypassPermissions",
+        "--strict-mcp-config",
+        "--disallowedTools", "AskUserQuestion WebSearch WebFetch",
+        "--max-turns", "{max_turns}"
+      ],
+      "state_paths": [".claude"]
+    }
+  },
+  "baselines": [
+    {
+      "name": "pstack",
+      "condition": "pstack",
+      "sources": {
+        "official": {
+          "url": "https://github.com/cursor/plugins",
+          "ref": "main",
+          "sha": "93b916d4a1e806507e22f4716b352fa91f2b227e",
+          "cache_dir": "cursor_plugins",
+          "license": "MIT",
+          "license_path": "harness/pstack/claude-code/LICENSE",
+          "version": "0.15.43",
+          "last_commit_touching_subpath": "2f87c854fe3e2fcda44ca86b46ede35aad3c46b7"
+        },
+        "port": {
+          "url": "https://github.com/bemoat/pstack",
+          "ref": "main",
+          "sha": "dc8e617f179cf0bdc68b61e672f33e9eb64c20cf",
+          "cache_dir": "bemoat_pstack",
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "version": "0.9.67",
+          "upstream_synced": "cursor/plugins e43c7ee (pstack v0.15.9)",
+          "declared_forks": 45
+        }
+      },
+      "hosts": {
+        "codex": {
+          "verdict": "compatible-with-adaptation (port comparison: bemoat 0.9.67 of upstream v0.15.9; official pstack has no Codex path)",
+          "source": "port",
+          "subpath": "plugins/pstack/skills",
+          "files": "57 skill directories, 157 files",
+          "install": [
+            {"kind": "git", "src": "plugins/pstack/skills", "dst": "{home}/.agents/skills", "tree": "2a887371e535cbbb04397005ec7d5bb5cd4ad41e"}
+          ],
+          "prompt_prefix": "$poteto-mode ",
+          "state_paths": []
+        },
+        "claude-code": {
+          "verdict": "compatible-with-adaptation",
+          "source": "official",
+          "subpath": "harness/pstack/claude-code",
+          "files": "537 files (58 skills, 2 agents, docs)",
+          "install": [
+            {"kind": "git", "src": "harness/pstack/claude-code", "dst": "{claude_config}/plugins-local/pstack", "tree": "9f63e68efd0e0de310d8164d7d43b00c549a839f"}
+          ],
+          "extra_argv": ["--plugin-dir", "{claude_config}/plugins-local/pstack"],
+          "prompt_prefix": "/pstack:poteto-mode ",
+          "state_paths": []
+        }
+      }
+    },
+    {
+      "name": "superpowers",
+      "condition": "superpowers",
+      "sources": {
+        "official": {
+          "url": "https://github.com/obra/superpowers",
+          "ref": "v7.0.2",
+          "sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+          "cache_dir": "obra_superpowers",
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "version": "7.0.2"
+        }
+      },
+      "hosts": {
+        "codex": {
+          "verdict": "compatible-with-adaptation (skills-only install of the Codex plugin's skills/; plugin has no hooks)",
+          "source": "official",
+          "subpath": "skills",
+          "files": "15 skills, 80 files",
+          "install": [
+            {"kind": "git", "src": "skills", "dst": "{home}/.agents/skills", "tree": "fcfa2f8a624b4cd711cbade5bd3d89d43a52cfe4"}
+          ],
+          "env": {"SUPERPOWERS_DISABLE_TELEMETRY": "1"},
+          "prompt_prefix": "",
+          "prompt_prefix_fallback_if_pilot_shows_no_activation": "$using-superpowers ",
+          "state_paths": [".superpowers", ".worktrees", "docs/superpowers"]
+        },
+        "claude-code": {
+          "verdict": "compatible-with-adaptation",
+          "source": "official",
+          "subpath": ".claude-plugin, hooks, skills",
+          "files": "86 files",
+          "install": [
+            {"kind": "git", "src": ".claude-plugin", "dst": "{claude_config}/plugins-local/superpowers/.claude-plugin", "tree": "93640a606ada8b2808542813e5092cabf3f65bd4"},
+            {"kind": "git", "src": "hooks", "dst": "{claude_config}/plugins-local/superpowers/hooks", "tree": "fb5e0d93b2a827563e5ed5137b1d4f2aa52fd644"},
+            {"kind": "git", "src": "skills", "dst": "{claude_config}/plugins-local/superpowers/skills", "tree": "fcfa2f8a624b4cd711cbade5bd3d89d43a52cfe4"},
+            {"kind": "git", "src": "LICENSE", "dst": "{claude_config}/plugins-local/superpowers/LICENSE"}
+          ],
+          "env": {"SUPERPOWERS_DISABLE_TELEMETRY": "1"},
+          "extra_argv": ["--plugin-dir", "{claude_config}/plugins-local/superpowers"],
+          "prompt_prefix": "",
+          "state_paths": [".superpowers", ".worktrees", "docs/superpowers"]
+        }
+      }
+    },
+    {
+      "name": "mattpocock-skills",
+      "condition": "mattpocock-skills",
+      "sources": {
+        "official": {
+          "url": "https://github.com/mattpocock/skills",
+          "ref": "v1.3.2",
+          "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+          "cache_dir": "mattpocock_skills",
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "version": "1.3.2"
+        }
+      },
+      "selected_skills": ["diagnosing-bugs", "tdd", "codebase-design"],
+      "routing": "entry = explicit invocation of diagnosing-bugs; tdd and codebase-design model-invoked only; see mattpocock-skills.md",
+      "hosts": {
+        "codex": {
+          "verdict": "compatible-with-adaptation (fixed 3-skill subset)",
+          "source": "official",
+          "subpath": "skills/engineering/{diagnosing-bugs,tdd,codebase-design}",
+          "files": "11 files",
+          "install": [
+            {"kind": "git", "src": "skills/engineering/diagnosing-bugs", "dst": "{home}/.agents/skills/diagnosing-bugs", "tree": "5fdd6cc53385395441910b026c72d71768e993d4"},
+            {"kind": "git", "src": "skills/engineering/tdd", "dst": "{home}/.agents/skills/tdd", "tree": "667dbdd00c09d0e2189e082986e6a4d61a67c2a6"},
+            {"kind": "git", "src": "skills/engineering/codebase-design", "dst": "{home}/.agents/skills/codebase-design", "tree": "4cbe1c131e1ea54109cb1e4e5f3c505810db6606"}
+          ],
+          "prompt_prefix": "$diagnosing-bugs ",
+          "state_paths": []
+        },
+        "claude-code": {
+          "verdict": "compatible-with-adaptation (fixed 3-skill subset)",
+          "source": "official",
+          "subpath": "skills/engineering/{diagnosing-bugs,tdd,codebase-design}",
+          "files": "11 files",
+          "install": [
+            {"kind": "git", "src": "skills/engineering/diagnosing-bugs", "dst": "{claude_config}/skills/diagnosing-bugs", "tree": "5fdd6cc53385395441910b026c72d71768e993d4"},
+            {"kind": "git", "src": "skills/engineering/tdd", "dst": "{claude_config}/skills/tdd", "tree": "667dbdd00c09d0e2189e082986e6a4d61a67c2a6"},
+            {"kind": "git", "src": "skills/engineering/codebase-design", "dst": "{claude_config}/skills/codebase-design", "tree": "4cbe1c131e1ea54109cb1e4e5f3c505810db6606"}
+          ],
+          "prompt_prefix": "/diagnosing-bugs ",
+          "state_paths": []
+        }
+      }
+    },
+    {
+      "name": "gsd-core",
+      "condition": "gsd-core",
+      "sources": {
+        "official": {
+          "url": "https://github.com/open-gsd/gsd-core",
+          "ref": "v1.21.0",
+          "sha": "357508df233ccca0dcf4332b385d6bee9b113da9",
+          "cache_dir": "open-gsd_gsd-core",
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "version": "1.21.0",
+          "npm": {
+            "package": "@opengsd/gsd-core@1.21.0",
+            "tarball_url": "https://registry.npmjs.org/@opengsd/gsd-core/-/gsd-core-1.21.0.tgz",
+            "integrity": "sha512-qccKXCfMny+UMYO7rDZWz83oy6JWd1D3QR/2WUbcjd7N0WZBhr9/+hsXQ5nVaf423W/GSspMjSqT+ZsQNeCLUQ==",
+            "sha256": "e1bfe32b2da10861cc8829bcce62b323ca87248707fb5547fd396b19ff49893a",
+            "git_head": "357508df233ccca0dcf4332b385d6bee9b113da9",
+            "engines_node": ">=24.0.0",
+            "install_scripts": "none"
+          },
+          "node_used": "v26.13.1 (npm 11.20.0, Homebrew)"
+        }
+      },
+      "hosts": {
+        "codex": {
+          "verdict": "compatible-with-adaptation",
+          "source": "official",
+          "subpath": "npm tarball package/ (official installer --codex)",
+          "files": "947 files in CODEX_HOME + 72 skills in $HOME/.agents/skills + $HOME/.gsd/defaults*.json",
+          "install": [
+            {"kind": "gsd-installer", "version": "1.21.0", "tarball": "npm/gsd-core-1.21.0.tgz",
+             "integrity": "sha512-qccKXCfMny+UMYO7rDZWz83oy6JWd1D3QR/2WUbcjd7N0WZBhr9/+hsXQ5nVaf423W/GSspMjSqT+ZsQNeCLUQ==",
+             "git_head": "357508df233ccca0dcf4332b385d6bee9b113da9", "node_min_major": 24}
+          ],
+          "prompt_prefix": "$gsd-new-project --auto ",
+          "state_paths": [".planning", "AGENTS.md"]
+        },
+        "claude-code": {
+          "verdict": "compatible-with-adaptation",
+          "source": "official",
+          "subpath": "npm tarball package/ (official installer --claude)",
+          "files": "997 files in CLAUDE_CONFIG_DIR",
+          "install": [
+            {"kind": "gsd-installer", "version": "1.21.0", "tarball": "npm/gsd-core-1.21.0.tgz",
+             "integrity": "sha512-qccKXCfMny+UMYO7rDZWz83oy6JWd1D3QR/2WUbcjd7N0WZBhr9/+hsXQ5nVaf423W/GSspMjSqT+ZsQNeCLUQ==",
+             "git_head": "357508df233ccca0dcf4332b385d6bee9b113da9", "node_min_major": 24}
+          ],
+          "prompt_prefix": "/gsd-new-project --auto ",
+          "state_paths": [".planning", ".claude"]
+        }
+      }
+    }
+  ]
+}
