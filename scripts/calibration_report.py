@@ -11,7 +11,7 @@ vm.json files the run left in the evaluator cache. It writes:
   benchmark/private/CALIBRATION.md applied;
 - results/calibration/raw/<task>/: every calibration score.json (per-block
   timings included) and vm.json, with strings over 64 KiB capped;
-- into each validation.json: the builders' dev-VM gate results from Git HEAD
+- into each validation.json: the builders' dev-VM gate results from git commit DEV_REF (the calibration's start)
   under "dev_vm_validation", clearly separated (idempotent).
 
 With --write-thresholds it also records the calibration in each threshold.json
@@ -118,15 +118,20 @@ def analyze(task: str, v: dict, th: dict) -> dict:
     return row
 
 
+# The commit the shift-01 calibration started from; its validation.json files are the builders'
+# dev-VM results. (Two of them were later committed mid-run, so HEAD is not a reliable source.)
+DEV_REF = "14ed564"
+
+
 def merge_dev(task: str, v: dict) -> dict:
     if "dev_vm_validation" in v:
         return v
     rel = f"benchmark/private/tasks/{task}/validation.json"
-    old = json.loads(subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{rel}"], capture_output=True,
+    old = json.loads(subprocess.run(["git", "-C", str(REPO), "show", f"{DEV_REF}:{rel}"], capture_output=True,
                                     check=True).stdout)
     if old.get("environment", {}).get("kind") == "scoring_vm":
-        raise SystemExit(f"{task}: HEAD validation.json is already a scoring-VM run; dev results not found")
-    return {**v, "dev_vm_validation": {"note": DEV_NOTE, "source": f"git HEAD:{rel}", **old}}
+        raise SystemExit(f"{task}: {DEV_REF}:{rel} is already a scoring-VM run; dev results not found")
+    return {**v, "dev_vm_validation": {"note": DEV_NOTE, "source": f"git {DEV_REF}:{rel}", **old}}
 
 
 def copy_raw(task: str) -> None:
