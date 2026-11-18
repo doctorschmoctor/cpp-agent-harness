@@ -1,0 +1,15 @@
+{
+  "id": "T06",
+  "title": "Speed up per-key anomaly detection",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/window/**", "src/detect/**", "include/streambench/window.hpp", "include/streambench/detect.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 2000 --seed 7 --output build/anomalies-workload.csv",
+  "public_bench": "./build/bench/streambench_bench --op anomalies --input build/anomalies-workload.csv",
+  "public_memprobe": "./build/bench/streambench_memprobe --op anomalies --input build/anomalies-workload.csv --warmup 0 --reps 1",
+  "operation": "streambench::detect_anomalies(const std::vector<Event>&, const AnomalyConfig&) on events already loaded, which keeps one streambench::SlidingWindow per key",
+  "workload": "Held-out event stream of 600,000 events over 800 keys with a skewed key distribution and mixed key shapes (short ids, dotted names, path-like names over 30 bytes, some UTF-8); window 96 (an even size), tolerance 250 (private generator, seed in benchmark/private).",
+  "objective": "Median wall time of one detect_anomalies call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}

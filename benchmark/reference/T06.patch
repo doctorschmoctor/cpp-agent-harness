@@ -1,0 +1,129 @@
+diff --git a/include/streambench/window.hpp b/include/streambench/window.hpp
+index f07652b..09a08c9 100644
+--- a/include/streambench/window.hpp
++++ b/include/streambench/window.hpp
+@@ -11,9 +11,9 @@ public:
+     explicit SlidingWindow(std::size_t capacity);
+ 
+     void push(double value);
+-    std::size_t size() const { return values_.size(); }
++    std::size_t size() const { return ring_.size(); }
+     std::size_t capacity() const { return capacity_; }
+-    bool full() const { return values_.size() == capacity_; }
++    bool full() const { return ring_.size() == capacity_; }
+ 
+     // Median of the values in the window; mean of the two middle values when
+     // the size is even. Throws std::logic_error when empty.
+@@ -21,7 +21,9 @@ public:
+ 
+ private:
+     std::size_t capacity_;
+-    std::vector<double> values_;
++    std::vector<double> ring_;    // insertion order; once full, oldest at head_
++    std::size_t head_ = 0;
++    std::vector<double> sorted_;  // the same values in ascending order
+ };
+ 
+ }  // namespace streambench
+diff --git a/src/detect/anomaly.cpp b/src/detect/anomaly.cpp
+index 539aa9c..ffba3cc 100644
+--- a/src/detect/anomaly.cpp
++++ b/src/detect/anomaly.cpp
+@@ -1,9 +1,9 @@
+ #include "streambench/detect.hpp"
+ 
+ #include <cmath>
+-#include <map>
+ #include <stdexcept>
+-#include <string>
++#include <string_view>
++#include <unordered_map>
+ 
+ #include "streambench/window.hpp"
+ 
+@@ -13,12 +13,11 @@ std::vector<Anomaly> detect_anomalies(const std::vector<Event>& events, const An
+     if (config.window == 0) {
+         throw std::invalid_argument("anomaly window must be positive");
+     }
+-    std::map<std::string, SlidingWindow> windows;
++    std::unordered_map<std::string_view, SlidingWindow> windows;
+     std::vector<Anomaly> anomalies;
+     for (std::size_t i = 0; i < events.size(); ++i) {
+         const Event& event = events[i];
+-        auto it = windows.try_emplace(event.key, config.window).first;
+-        SlidingWindow& window = it->second;
++        SlidingWindow& window = windows.try_emplace(std::string_view(event.key), config.window).first->second;
+         if (window.full()) {
+             double median = window.median();
+             if (std::fabs(event.value - median) > config.tolerance) {
+diff --git a/src/window/sliding_window.cpp b/src/window/sliding_window.cpp
+index 668aeb0..4f57996 100644
+--- a/src/window/sliding_window.cpp
++++ b/src/window/sliding_window.cpp
+@@ -5,6 +5,17 @@
+ 
+ namespace streambench {
+ 
++namespace {
++
++// Room for one more value, growing geometrically but never past the window's capacity.
++void make_room(std::vector<double>& values, std::size_t limit) {
++    if (values.size() == values.capacity()) {
++        values.reserve(std::min(limit, std::max<std::size_t>(8, values.size() * 2)));
++    }
++}
++
++}  // namespace
++
+ SlidingWindow::SlidingWindow(std::size_t capacity) : capacity_(capacity) {
+     if (capacity == 0) {
+         throw std::invalid_argument("window capacity must be positive");
+@@ -12,23 +23,38 @@ SlidingWindow::SlidingWindow(std::size_t capacity) : capacity_(capacity) {
+ }
+ 
+ void SlidingWindow::push(double value) {
+-    values_.push_back(value);
+-    if (values_.size() > capacity_) {
+-        values_.erase(values_.begin());
++    if (ring_.size() < capacity_) {
++        make_room(ring_, capacity_);
++        ring_.push_back(value);
++    } else {
++        double oldest = ring_[head_];
++        ring_[head_] = value;
++        head_ = head_ + 1 == capacity_ ? 0 : head_ + 1;
++        auto pos = std::lower_bound(sorted_.begin(), sorted_.end(), oldest);
++        // Shift the run between the evicted slot and the new value's slot by one.
++        auto target = std::lower_bound(sorted_.begin(), sorted_.end(), value);
++        if (target > pos) {
++            std::move(pos + 1, target, pos);
++            *(target - 1) = value;
++        } else {
++            std::move_backward(target, pos, pos + 1);
++            *target = value;
++        }
++        return;
+     }
++    make_room(sorted_, capacity_);
++    sorted_.insert(std::upper_bound(sorted_.begin(), sorted_.end(), value), value);
+ }
+ 
+ double SlidingWindow::median() const {
+-    if (values_.empty()) {
++    if (sorted_.empty()) {
+         throw std::logic_error("median of an empty window");
+     }
+-    std::vector<double> sorted = values_;
+-    std::sort(sorted.begin(), sorted.end());
+-    std::size_t middle = sorted.size() / 2;
+-    if (sorted.size() % 2 == 1) {
+-        return sorted[middle];
++    std::size_t middle = sorted_.size() / 2;
++    if (sorted_.size() % 2 == 1) {
++        return sorted_[middle];
+     }
+-    return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    return (sorted_[middle - 1] + sorted_[middle]) / 2.0;
+ }
+ 
+ }  // namespace streambench
