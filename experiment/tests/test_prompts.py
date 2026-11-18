@@ -30,7 +30,7 @@ def test_body_without_trailing_sentence_is_unchanged_apart_from_title():
 
 
 @pytest.mark.parametrize("condition,prefix", [("none", ""), ("cpph", "$cpp-perf "), ("pstack", "$poteto-mode "),
-                                              ("superpowers", ""), ("mattpocock-skills", "$diagnosing-bugs ")])
+                                              ("superpowers", "")])
 def test_prompt_shape_per_condition(tmp_path, condition, prefix):
     p = prompts.build("T99", condition, tasks_dir=write_task(tmp_path, STATEMENT))
     assert p.text.startswith(prefix + "Loading takes too long.")

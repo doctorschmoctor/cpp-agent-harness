@@ -16,7 +16,7 @@ def no_batches(monkeypatch):
 def test_smoke_refuses_real_agent_without_owner_confirmation(no_batches, capsys):
     assert run.main(["smoke", "--seed", "1"]) == 2
     out = capsys.readouterr()
-    assert "5 runs" in out.out and "timeout_s=3600" in out.out
+    assert "4 runs" in out.out and "timeout_s=3600" in out.out
     assert "--confirmed-by-owner" in out.err
 
 

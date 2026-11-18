@@ -1,6 +1,6 @@
 """Materialize a condition into a run root, and finish the cpph setup inside the run VM.
 
-none / pstack / superpowers / mattpocock-skills come from experiment/baselines/install.py
+none / pstack / superpowers come from experiment/baselines/install.py
 unchanged. cpph is built here on top of install.py's `none` layout:
 
   home/.agents/skills/cpp-perf/      copy of skill/cpp-perf

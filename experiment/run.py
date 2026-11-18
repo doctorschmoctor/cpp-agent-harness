@@ -1,7 +1,7 @@
 """Experiment runner: conditions x tasks in fresh per-run VMs, scored by the independent evaluator.
 
-  uv run python experiment/run.py smoke  [--dry-run] [--confirmed-by-owner]   # T01 x 5 conditions x 1
-  uv run python experiment/run.py final  [--dry-run] [--confirmed-by-owner]   # 8 final tasks x 5 x 2, frozen
+  uv run python experiment/run.py smoke  [--dry-run] [--confirmed-by-owner]   # T01 x 4 conditions x 1
+  uv run python experiment/run.py final  [--dry-run] [--confirmed-by-owner]   # 8 final tasks x 4 x 1, frozen
   uv run python experiment/run.py one --task T01 --condition cpph [--dry-run] [--confirmed-by-owner]
   uv run python experiment/run.py freeze [--seed N]      # write experiment/FREEZE.json
   uv run python experiment/run.py check-freeze           # compare the current tree with FREEZE.json
@@ -122,8 +122,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--infra-retry-wait-s", type=float, default=None)
         p.add_argument("--skip-eval", action="store_true", help="do not score (plumbing tests only)")
 
-    run_opts(sub.add_parser("smoke", help="T01 x 5 conditions x 1"))
-    run_opts(sub.add_parser("final", help="8 final tasks x 5 conditions x 2; requires FREEZE.json"), final=True)
+    run_opts(sub.add_parser("smoke", help="T01 x 4 conditions x 1"))
+    run_opts(sub.add_parser("final", help="8 final tasks x 4 conditions x 1; requires FREEZE.json"), final=True)
     p = sub.add_parser("one", help="one task x one condition")
     p.add_argument("--task", required=True)
     p.add_argument("--condition", required=True, choices=config.CONDITIONS)

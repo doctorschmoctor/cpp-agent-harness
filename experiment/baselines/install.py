@@ -42,7 +42,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 DEFAULT_CACHE = REPO_ROOT.parent / "baseline-cache"
 PINS_PATH = HERE / "pins.json"
-CONDITIONS = ("none", "pstack", "superpowers", "mattpocock-skills")
+CONDITIONS = ("none", "pstack", "superpowers")
 HOSTS = ("codex", "claude-code")
 
 

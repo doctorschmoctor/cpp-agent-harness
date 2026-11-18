@@ -1,6 +1,6 @@
 # Run protocol
 
-This file states the runner's predeclared rules. The code that applies them is `experiment/run.py` and `experiment/runlib/`. `run.py freeze` hashes this file with the runner, and `run.py final` refuses to start if either has changed since the freeze. Every rule here applies identically to all five conditions.
+This file states the runner's predeclared rules. The code that applies them is `experiment/run.py` and `experiment/runlib/`. `run.py freeze` hashes this file with the runner, and `run.py final` refuses to start if either has changed since the freeze. Every rule here applies identically to all four conditions.
 
 ## Owner go-ahead
 
@@ -14,7 +14,6 @@ This file states the runner's predeclared rules. The code that applies them is `
 | `cpph` | `install.py --condition none`, plus the steps below | `$cpp-perf ` | `.cpph` |
 | `pstack` | `install.py` (bemoat port) | `$poteto-mode ` | none |
 | `superpowers` | `install.py` | none (auto-activation) | `.superpowers`, `.worktrees`, `docs/superpowers` |
-| `mattpocock-skills` | `install.py` | `$diagnosing-bugs ` | none |
 
 The `cpph` condition adds the following to the run root:
 
@@ -63,7 +62,7 @@ This was verified in run VMs with `codex sandbox`, which applies the same config
 | Token watcher | Every 20 s, the watcher reads the rollouts' latest `token_count` totals. At the limit, it sends TERM, then KILL, to every process of the agent user. Because the watcher polls, a run can overshoot the limit by up to one polling interval. |
 | Tool-call limit | None. Tool calls are counted and reported only. |
 
-**Order.** Repeat 1 runs for all tasks before repeat 2 starts. Within a repeat, the task order is shuffled with the recorded seed. Each task is one block that runs all five conditions. The condition order in block *i* is one seeded permutation rotated by *i*, a cyclic Latin square, so each condition appears at each within-block position 3 or 4 times in the final batch.
+**Order.** Repeat 1 runs for all tasks before repeat 2 starts. Within a repeat, the task order is shuffled with the recorded seed. Each task is one block that runs all four conditions. The condition order in block *i* is one seeded permutation rotated by *i*, a cyclic Latin square, so each condition appears at each within-block position twice in the final batch.
 
 **Resume once.** A run is resumed exactly once when all of the following hold:
 

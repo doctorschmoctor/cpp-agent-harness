@@ -15,7 +15,6 @@ Status: phase 1 inventory, recorded 2026-11-17. No model calls were made. Every 
 | No controls | yes | yes |
 | pstack | **port only** (bemoat 0.9.67 of upstream v0.15.9; official pstack has no Codex path) | **official** generated Claude Code tree (v0.15.43) |
 | Superpowers | official Codex plugin's `skills/`, installed skills-only (no hooks lost) | official plugin, including its SessionStart hook |
-| Matt Pocock (3 skills) | official (`agents/openai.yaml` metadata) | official |
 
 Recommendation: **use Codex.** It runs every named baseline under one host and one model with an officially documented path, with one exception: pstack has to be the labeled port. Claude Code is the only host where official pstack runs. If the comparison against current official pstack matters more than using an OpenAI model, use Claude Code, or add a separately labeled pstack-on-Claude-Code arm. The plan allows "a clearly labeled separate comparison" but forbids silent substitution. The no-controls versus our-controls comparison is unaffected either way.
 

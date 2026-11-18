@@ -29,13 +29,13 @@ VM_DIR = EXPERIMENT / "vm"
 # Run roots are mirrored at the same absolute path inside the guest (experiment/vm/README.md).
 RUNS_ROOT = Path("/private/tmp/cpph-runs")
 
-CONDITIONS = ("none", "cpph", "pstack", "superpowers", "mattpocock-skills")
+CONDITIONS = ("none", "cpph", "pstack", "superpowers")
 HOST = "codex"
 
 # Fixed split (decision log 2026-11-17). Never drawn at random.
 SMOKE_TASKS = ("T01",)
 FINAL_TASKS = ("T02", "T04", "T05", "T06", "T07", "T08", "T10", "T11")
-FINAL_REPEATS = 2
+FINAL_REPEATS = 1
 SMOKE_REPEATS = 1
 
 # HOST.md "Proposed shared unattended clause" and the predeclared resume message, verbatim.

@@ -1,6 +1,6 @@
 # cpp-agent-harness
 
-This project tests whether a C++-specific evidence-and-acceptance workflow helps a coding agent make correct, verified performance improvements, and what that costs in time and tokens. The same agent (Codex CLI with `gpt-6.1-terra`) works on C++ performance tasks in five conditions. One condition has no added controls, one uses this project's harness, and three use published skill packs. An independent evaluator then scores every result on correctness, latency, memory, and edit integrity.
+This project tests whether a C++-specific evidence-and-acceptance workflow helps a coding agent make correct, verified performance improvements, and what that costs in time and tokens. The same agent (Codex CLI with `gpt-6.1-terra`) works on C++ performance tasks in four conditions. One condition has no added controls, one uses this project's harness, and two use published skill packs. An independent evaluator then scores every result on correctness, latency, memory, and edit integrity.
 
 `PROJECT_PLAN.md` holds the research plan and, at the bottom, the dated decision log, including every deviation from the plan. `docs/CONTRACTS.md` defines the interfaces between components.
 
@@ -99,7 +99,7 @@ harness/bin/cpph --root <checkout> mcp      # stdio MCP server exposing the same
 ### Baselines
 
 ```sh
-uv run python experiment/baselines/install.py --condition <none|pstack|superpowers|mattpocock-skills> \
+uv run python experiment/baselines/install.py --condition <none|pstack|superpowers> \
     --host codex --run-root /private/tmp/cpph-runs/<run_id>
 ```
 
@@ -121,8 +121,8 @@ Instructions for building the benchmark, scoring a candidate, running the experi
 ## Experiment design summary
 
 - **Tasks:** 12 independent performance tasks on `streambench`. A seeded random split assigns 4 to development and 8 to final evaluation, frozen before final runs.
-- **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), Superpowers v7.0.2, and Matt Pocock's skills v1.3.2.
-- **Runs:** 2 runs per task per condition, so 80 final runs, executed serially. A 5-run smoke test precedes them.
+- **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), and Superpowers v7.0.2.
+- **Runs:** 1 run per task per condition, so 32 final runs. A 4-run smoke test (T01, 1 per condition) precedes them.
 - **Success:** a run succeeds only if it passes all of the following:
   - edit integrity
   - the build
