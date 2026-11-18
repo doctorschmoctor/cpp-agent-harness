@@ -1,0 +1,51 @@
+{
+  "task": "T08",
+  "ratio_threshold": 0.7,
+  "blocks": 10,
+  "reps_per_block": 5,
+  "warmups": 2,
+  "min_valid_blocks": 8,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 541,
+  "confidence": 0.95,
+  "memory_ratio_limit": 1.25,
+  "rss_ratio_limit": 1.5,
+  "massif_ratio_limit": 1.5,
+  "memory_runs": 3,
+  "calibration": {
+    "base_ms": 566.1,
+    "reference_ms": 83.8,
+    "reference_ratio_median": 0.14,
+    "reference_ratio_ucb": 0.157,
+    "single_fix_ucb": {
+      "index_set": 0.535,
+      "manual_fingerprint": 0.775,
+      "reserve": 0.883,
+      "fingerprint_hash_set": 1.082,
+      "hash_set": 1.391
+    },
+    "single_fix_ucb_pilot": {
+      "index_set": 0.602,
+      "manual_fingerprint": 0.767,
+      "reserve": 0.968
+    },
+    "unchanged_ucb": [
+      1.045,
+      1.102,
+      1.019,
+      0.984,
+      1.001
+    ],
+    "false_positive_passes": "0/5",
+    "base_peak_live_bytes": 222107999,
+    "reference_peak_live_bytes": 97807791,
+    "index_set_peak_live_ratio": 0.752,
+    "blowup_peak_live_ratio": 1.573,
+    "caching_cheat_ratio_ucb": 0.027,
+    "caching_cheat_peak_live_ratio": 0.805,
+    "machine": "OrbStack VM tb-dev-e (Ubuntu 24.04 arm64, 11 vCPU, not the golden image clone), clang 18.1.3, aarch64 Linux-7.2.12-orbstack-00394-gbecdd6130068-aarch64-with-glibc2.39",
+    "conditions": "shared host, other builders running concurrently; 1-minute load average 1.0 to 6.0 during the full run (4 to 5 during the pilot)",
+    "date": "2026-11-17T23:01:06-05:00",
+    "status": "provisional; recalibrate serially in the scoring VM before freezing"
+  }
+}

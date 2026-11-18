@@ -1,0 +1,38 @@
+{
+  "task": "T08",
+  "op": "dedup",
+  "perf": {
+    "kind": "csv",
+    "seed": 8112026117,
+    "spec": {
+      "events": 1000000,
+      "keys": 20000,
+      "skew": 1.4,
+      "key_styles": {"short": 3, "medium": 3, "long": 3, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "duplicate_rate": 0.25,
+      "duplicate_window": 0,
+      "header": true
+    },
+    "params": {}
+  },
+  "hidden_tests": {
+    "seed": 4082026331
+  },
+  "memory": {
+    "kind": "csv",
+    "seed": 8122026117,
+    "spec": {
+      "events": 60000,
+      "keys": 3000,
+      "skew": 1.4,
+      "key_styles": {"short": 3, "medium": 3, "long": 3, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "duplicate_rate": 0.25,
+      "duplicate_window": 0,
+      "header": true
+    },
+    "params": {}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS): 25% of records repeat an earlier record from anywhere in the stream; 30% of keys are longer than the small-string buffer. memory: reduced held-out workload for valgrind massif. Needs eventgen 1.1 duplicate_rate/duplicate_window."
+}

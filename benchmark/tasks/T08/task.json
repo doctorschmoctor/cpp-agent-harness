@@ -1,0 +1,15 @@
+{
+  "id": "T08",
+  "title": "Speed up event de-duplication",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/dedup/**", "include/streambench/dedup.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 5000 --seed 7 --duplicates 0.2 --key-style mixed --decimals -1 --output build/dedup-workload.csv",
+  "public_bench": "./build/bench/streambench_bench --op dedup --input build/dedup-workload.csv",
+  "public_memprobe": "./build/bench/streambench_memprobe --op dedup --input build/dedup-workload.csv --warmup 0 --reps 1",
+  "operation": "streambench::dedup_events(const std::vector<Event>&) on events already in memory",
+  "workload": "Held-out set of 1,000,000 events (private generator, seed in benchmark/private) in which a quarter repeat an earlier event from anywhere in the stream, with 20,000 keys of mixed shape and length (about a third longer than the small-string buffer, some UTF-8).",
+  "objective": "Median wall time of one dedup_events call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}

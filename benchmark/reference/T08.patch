@@ -1,0 +1,101 @@
+diff --git a/src/dedup/dedup.cpp b/src/dedup/dedup.cpp
+index 8044133..84b56b5 100644
+--- a/src/dedup/dedup.cpp
++++ b/src/dedup/dedup.cpp
+@@ -1,31 +1,82 @@
+ #include "streambench/dedup.hpp"
+ 
+-#include <set>
+-#include <sstream>
+-#include <string>
++#include <bit>
++#include <cstdint>
++#include <functional>
++#include <string_view>
+ 
+ namespace streambench {
+ 
+ namespace {
+ 
+-std::string fingerprint(const Event& event) {
+-    std::ostringstream out;
+-    out << event.timestamp << '\x1f' << event.key.size() << ':' << event.key << '\x1f'
+-        << event.category.size() << ':' << event.category << '\x1f' << std::hexfloat << event.value
+-        << '\x1f' << event.flags;
+-    return out.str();
++std::uint64_t mix(std::uint64_t x) {
++    x ^= x >> 30;
++    x *= 0xbf58476d1ce4e5b9ULL;
++    x ^= x >> 27;
++    x *= 0x94d049bb133111ebULL;
++    return x ^ (x >> 31);
++}
++
++std::uint64_t event_hash(const Event& e) {
++    std::uint64_t h = mix(static_cast<std::uint64_t>(e.timestamp));
++    h = mix(h ^ std::hash<std::string_view>{}(e.key));
++    h = mix(h ^ std::hash<std::string_view>{}(e.category) ^ 0x9e3779b97f4a7c15ULL);
++    h = mix(h ^ std::bit_cast<std::uint64_t>(e.value));
++    return mix(h ^ e.flags);
++}
++
++// Same event in every field; values compare by bit pattern.
++bool same_event(const Event& a, const Event& b) {
++    return a.timestamp == b.timestamp && a.flags == b.flags &&
++           std::bit_cast<std::uint64_t>(a.value) == std::bit_cast<std::uint64_t>(b.value) && a.key == b.key &&
++           a.category == b.category;
+ }
+ 
+ }  // namespace
+ 
+ std::vector<Event> dedup_events(const std::vector<Event>& events) {
+-    std::set<std::string> seen;
+-    std::vector<Event> unique;
+-    for (const Event& event : events) {
+-        if (seen.insert(fingerprint(event)).second) {
+-            unique.push_back(event);
++    const std::size_t n = events.size();
++    if (n == 0) return {};
++
++    // Open-addressing table of indices of first occurrences (kEmpty marks a
++    // free slot). Equal hashes are always confirmed field by field.
++    constexpr std::uint32_t kEmpty = UINT32_MAX;
++    std::size_t capacity = 16;
++    while (capacity < n + n / 2) capacity <<= 1;
++    const std::size_t mask = capacity - 1;
++    struct Slot {
++        std::uint32_t index;
++        std::uint32_t tag;
++    };
++    std::vector<Slot> table(capacity, Slot{kEmpty, 0});
++    std::vector<bool> keep(n, false);
++    std::size_t kept = 0;
++
++    for (std::size_t i = 0; i < n; ++i) {
++        const std::uint64_t h = event_hash(events[i]);
++        const auto tag = static_cast<std::uint32_t>(h >> 32);
++        std::size_t pos = static_cast<std::size_t>(h) & mask;
++        while (true) {
++            Slot& slot = table[pos];
++            if (slot.index == kEmpty) {
++                slot = {static_cast<std::uint32_t>(i), tag};
++                keep[i] = true;
++                ++kept;
++                break;
++            }
++            if (slot.tag == tag && same_event(events[slot.index], events[i])) {
++                break;
++            }
++            pos = (pos + 1) & mask;
+         }
+     }
++    table = {};
++
++    std::vector<Event> unique;
++    unique.reserve(kept);
++    for (std::size_t i = 0; i < n; ++i) {
++        if (keep[i]) unique.push_back(events[i]);
++    }
+     return unique;
+ }
+ 

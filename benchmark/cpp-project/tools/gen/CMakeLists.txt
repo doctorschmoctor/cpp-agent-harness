@@ -1,0 +1,1 @@
+add_executable(streambench_gen streambench_gen.cpp)
