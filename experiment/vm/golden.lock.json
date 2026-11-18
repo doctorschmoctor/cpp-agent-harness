@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "comment": "Pinned inputs of the golden OrbStack machine. build_golden.py reads this file; provision.sh fails if any apt pin does not resolve exactly. Package set matches the benchmark workstream's noble dev VM (clang, cmake, make, valgrind, heaptrack, python3).",
-  "orbstack_version": "2.2.5",
-  "distro": "ubuntu:24.04",
-  "arch": "arm64",
+  "comment": "Pinned inputs of the x86-64 golden image (Incus, shift-01). build_golden.py reads this file; provision.sh fails if any apt pin does not resolve exactly. Same apt snapshot, package versions, Node, uv, Codex, and Python as the arm64 OrbStack image (golden.lock.arm64-orbstack.json); only architecture-specific downloads differ. base_image is an unpinned linuxcontainers.org build; its fingerprint is recorded in golden.image.json and every package that matters comes from the pinned snapshot.",
+  "distro": "images:ubuntu/noble/amd64",
+  "arch": "amd64",
   "build_machine": "cpph-golden-build",
-  "golden_machine": "cpph-golden",
+  "golden_alias": "cpph-golden",
   "guest_user": "cpph",
+  "guest_uid": 2000,
   "export_dir": "../vm-images",
   "apt_snapshot": "20261117T000000Z",
   "apt_packages": {
@@ -27,26 +27,27 @@
     "nftables": "1.0.9-1ubuntu0.1",
     "time": "1.9-0.2build1",
     "procps": "2:4.0.4-4ubuntu3.3",
-    "patch": "2.7.6-7build3"
+    "patch": "2.7.6-7build3",
+    "bubblewrap": "0.9.0-1ubuntu0.3"
   },
   "downloads": {
     "node": {
       "version": "v26.13.1",
-      "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-arm64.tar.xz",
-      "sha256": "89e1853138db51e8b82d3e98ba9c0d3f2956a28e5e55ea1b7e12d25aae92d5dd"
+      "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.xz",
+      "sha256": "5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864"
     },
     "uv": {
       "version": "0.13.7",
-      "url": "https://github.com/astral-sh/uv/releases/download/0.13.7/uv-aarch64-unknown-linux-gnu.tar.gz",
-      "sha256": "71279f8d3c67241e807b9d8db872d1bf541579fb9f08b7d1eb1682196d1e57dc"
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83"
     }
   },
   "npm_global": {
     "@openai/codex": {
       "version": "0.167.0",
       "integrity": "sha512-1FSQgbTIKAdTub5Ln6z36NT4eXDmBRkinfigzycbgn9yLZdJ3UdkQZqr0N7jnl8/D1xxT/Pz3Fl2l7S2dmRaFA==",
-      "platform_package": "@openai/codex@0.167.0-linux-arm64",
-      "platform_integrity": "sha512-5cv+sybRWqpRJL6KCv3YSnIx1GHRmjek997C38n1Zfno4HomKDLkNSjWLDOOc2+ISlVNSRRnySWq4zKmzlY12g=="
+      "platform_package": "@openai/codex@0.167.0-linux-x64",
+      "platform_integrity": "sha512-FNc7danfUng9Sp6w+Fh7kofNHHZpA6VMyNKWsWrS3OwHly69gywTWeiuwrUPXpJSho8Df4xqRsHfHRPzj7zYQg=="
     }
   },
   "uv_python": "3.15.2",

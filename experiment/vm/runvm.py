@@ -1,20 +1,32 @@
-"""Fresh OrbStack machine per agent run or evaluation: create, push, exec, pull, destroy.
+"""Fresh Incus system container per agent run or evaluation: create, push, exec, pull, destroy.
 
-Each machine is a clone of the golden machine `cpph-golden` (built and imported by
-build_golden.py from an exported image whose sha256 is in golden.image.json). Clones
-inherit `isolated` (no file sharing, no macOS integration) and `isolate_network`, and
-the golden image's egress firewall also blocks the Mac's LAN addresses. Agent commands
-run as the unprivileged guest user `cpph` (no sudo) under `env -i`.
+Every instance is launched from the golden image `cpph-golden`, an Incus image imported from
+the file named in golden.image.json. An Incus image's fingerprint is the sha256 of that file,
+so the recorded sha256 is checked against the image Incus actually holds before every
+launch. Images are immutable; nothing can boot or change the golden image itself.
 
-Path rule: host paths are mirrored at the same absolute path in the guest. Materialize
-a condition on the host with install.py --run-root /private/tmp/cpph-runs/<run_id>
-(without --codex-auth-file), and the files it wrote, which embed that path, work
-unchanged in the guest.
+Host layout (host/host.json): storage pool `cpph` (btrfs, copy-on-write clones), bridge
+`cpphbr0` firewalled on the host by host/cpph-host.nft (internet only: no host, no LAN, no
+other containers, no campus network), and fixed CPU sets. Agent containers each take one
+of four disjoint agent CPU sets; scoring and test containers take the eval CPU set, which
+no agent set overlaps. Containers are unprivileged and share the host kernel.
 
-Credentials: the Codex auth file is streamed from the master (~/.codex/auth.json) to
-the guest's CODEX_HOME over stdin (mode 0600). It is never written on the host outside
-the master's own directory, and never printed or logged. After the run, a rotated copy
-is written back to the master atomically, only when it changed and the master did not.
+Concurrency (host-wide, enforced with flock in export_dir):
+  - up to len(agent_cpusets) agent ("run") sessions at once, one per CPU-set slot;
+  - an "eval" or "test" session, refresh-golden, and gc run only when nothing else does:
+    they take the mode lock exclusively, agent sessions take it shared.
+A session that cannot get its locks fails at once with "another runvm session holds ...";
+the runner waits and retries.
+
+Path rule: host paths are mirrored at the same absolute path in the guest. Materialize a
+condition on the host with install.py --run-root <runs_root>/<run_id> (runs_root from
+host.json, default /var/tmp/cpph-runs, mode 0700), without --codex-auth-file, and the files
+it wrote, which embed that path, work unchanged in the guest.
+
+Credentials: the Codex auth file is streamed from the master (~/.codex/auth.json) to the
+guest's CODEX_HOME over stdin (mode 0600). It is never written on the host outside the
+master's own directory, and never printed or logged. After the run, a rotated copy is
+written back to the master atomically, only when it changed and the master did not.
 
 Library entry points: run_agent(), evaluate(), and the session()/create()/push_*()/
 exec_in()/pull_*()/destroy() steps they are built from. CLI:
@@ -24,11 +36,12 @@ exec_in()/pull_*()/destroy() steps they are built from. CLI:
   uv run python experiment/vm/runvm.py evaluate --run-dir D --run-id R --task T01 \\
       --candidate D/workspace --out D/score.json [--condition-state-paths .cpph]
   uv run python experiment/vm/runvm.py refresh-golden           # once per batch, before any run
-  uv run python experiment/vm/runvm.py verify [--with-auth]    # fresh VM + verify_isolation.sh
-  uv run python experiment/vm/runvm.py time-create [--n 3]      # clone vs import timings
-  uv run python experiment/vm/runvm.py gc                       # delete orphaned run/eval VMs
+  uv run python experiment/vm/runvm.py verify [--with-auth]    # fresh container + verify_isolation.sh
+  uv run python experiment/vm/runvm.py time-create [--n 3]      # create/destroy timings
+  uv run python experiment/vm/runvm.py gc                       # delete leftover run/eval/test containers
   uv run python experiment/vm/runvm.py list
 Step-wise commands (create, push, exec, pull, destroy) take --run-dir and keep state in <run-dir>/vm.json.
+The invoking user must be in the incus-admin group (experiment/vm/host/setup_host.sh).
 """
 
 from __future__ import annotations
@@ -56,6 +69,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 LOCK_PATH = HERE / "golden.lock.json"
 IMAGE_RECORD = HERE / "golden.image.json"
+HOST_CONFIG = HERE / "host" / "host.json"
 GUEST_USER = "cpph"
 GUEST_PATH = "/usr/local/bin:/usr/bin:/bin"
 PREFIXES = {"run": "cpph-run-", "eval": "cpph-eval-", "test": "cpph-test-"}
@@ -72,6 +86,7 @@ EVAL_REPO_PATHS = (".git", "pyproject.toml", "uv.lock", "benchmark")
 EVAL_EXCLUDE = (".venv", "__pycache__", ".pytest_cache", ".DS_Store", ".cache", "build", "build-*", "cmake-build-*")
 EVAL_LOG_FILE_CAP = 20 * 1024 * 1024  # evaluator log files larger than this stay in the guest
 GUEST_EVAL_ROOT = "/opt/cpph-eval"
+LOCK_BUSY = "another runvm session holds"
 
 
 class VMError(Exception):
@@ -94,46 +109,64 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-# --------------------------------------------------------------------------- orbctl
+def host_config() -> dict:
+    return json.loads(HOST_CONFIG.read_text())
 
 
-def orbctl(*args: str, input: bytes | None = None, timeout: float | None = 600, check: bool = True) -> subprocess.CompletedProcess:
-    proc = subprocess.run(["orbctl", *args], input=input, capture_output=True, timeout=timeout, check=False)
+def runs_root() -> Path:
+    """Host directory for run roots, mirrored at the same path in guests. Created mode 0700."""
+    p = Path(host_config()["runs_root"])
+    p.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(p, 0o700)
+    return p
+
+
+# --------------------------------------------------------------------------- incus
+
+
+def incus(*args: str, input: bytes | None = None, timeout: float | None = 600, check: bool = True) -> subprocess.CompletedProcess:
+    proc = subprocess.run(["incus", *args], input=input, capture_output=True, timeout=timeout, check=False)
     if check and proc.returncode != 0:
         # Never include stdin or stdout in errors: they may carry credentials.
-        raise VMError(f"orbctl {args[0]} {' '.join(a for a in args[1:3])} exited {proc.returncode}: {proc.stderr.decode(errors='replace').strip()[:500]}")
+        raise VMError(f"incus {' '.join(args[:3])} exited {proc.returncode}: {proc.stderr.decode(errors='replace').strip()[:500]}")
     return proc
 
 
+def guest_uid() -> int:
+    return int(lock().get("guest_uid", 2000))
+
+
 def guest_argv(name: str, argv: list[str], user: str = "root", cwd: str | None = None) -> list[str]:
-    cmd = ["orbctl", "run", "-m", name, "-u", user]
+    cmd = ["incus", "exec", name, "-T"]
+    if user != "root":
+        if user != GUEST_USER:
+            raise VMError(f"unknown guest user {user}")
+        cmd += ["--user", str(guest_uid()), "--group", str(guest_uid())]
     if cwd:
-        cmd += ["-w", cwd]
-    return cmd + argv
+        cmd += ["--cwd", cwd]
+    return cmd + ["--"] + argv
 
 
 def guest(name: str, argv: list[str], *, user: str = "root", cwd: str | None = None, input: bytes | None = None,
           timeout: float | None = 600, check: bool = True) -> subprocess.CompletedProcess:
-    proc = subprocess.run(guest_argv(name, argv, user, cwd), input=input, capture_output=True, timeout=timeout, check=False)
+    proc = subprocess.run(guest_argv(name, argv, user, cwd), input=input, capture_output=True, timeout=timeout,
+                          check=False, stdin=None if input is not None else subprocess.DEVNULL)
     if check and proc.returncode != 0:
         raise VMError(f"guest {argv[0]} on {name} exited {proc.returncode}: {proc.stderr.decode(errors='replace').strip()[:500]}")
     return proc
 
 
 def machines() -> list[dict]:
-    out = orbctl("list", "-f", "json").stdout.decode() or "[]"
+    out = incus("list", "-f", "json").stdout.decode() or "[]"
     return json.loads(out)
-
-
-def boot_log_lines(name: str) -> int:
-    """Non-empty lines of the machine's console log: 0 for a fresh import that has never
-    booted (clones do not add any); a boot adds systemd's output."""
-    proc = orbctl("logs", name, check=False)
-    return sum(1 for line in proc.stdout.decode(errors="replace").splitlines() if line.strip())
 
 
 def machine_record(name: str) -> dict | None:
     return next((m for m in machines() if m.get("name") == name), None)
+
+
+def instance_info(name: str) -> dict:
+    return json.loads(incus("query", f"/1.0/instances/{name}").stdout)
 
 
 def golden_image() -> dict:
@@ -141,6 +174,7 @@ def golden_image() -> dict:
         raise VMError(f"{IMAGE_RECORD} missing; build the golden image first (build_golden.py)")
     image = json.loads(IMAGE_RECORD.read_text())
     image["file"] = str(export_dir() / image["file"])  # recorded as a file name inside export_dir
+    image.setdefault("golden_alias", host_config()["golden_alias"])
     return image
 
 
@@ -158,30 +192,35 @@ def refresh_record_path() -> Path:
     return export_dir() / "golden.refresh.json"
 
 
+def image_fingerprint(alias: str) -> str | None:
+    proc = incus("query", f"/1.0/images/aliases/{alias}", check=False)
+    if proc.returncode != 0:
+        return None
+    return json.loads(proc.stdout).get("target")
+
+
 def import_golden(image: dict) -> dict:
-    """Replace the golden machine with a fresh import of the image file, after checking the
-    file against its recorded sha256, and record the refresh (outside the repository)."""
-    file, golden = Path(image["file"]), image["golden_machine"]
+    """Replace the golden image with a fresh import of the image file, after checking the file
+    against its recorded sha256, and record the refresh (outside the repository)."""
+    file, alias = Path(image["file"]), image.get("golden_alias") or host_config()["golden_alias"]
     t0 = time.monotonic()
     if not file.is_file():
         raise VMError(f"{file} missing; run fetch_golden.py or build_golden.py")
     sha = sha256_file(file)
     if sha != image["sha256"]:
         raise VMError(f"{file} has sha256 {sha}, golden.image.json expects {image['sha256']}")
-    if machine_record(golden) is not None:
-        orbctl("delete", "-f", golden)
-    orbctl("import", "-n", golden, str(file), timeout=1800)
-    rec = machine_record(golden) or {}
-    if rec.get("state") != "stopped":
-        orbctl("stop", golden)
-        rec = machine_record(golden) or {}
-    cfg = rec.get("config", {})
-    if not (cfg.get("isolated") and cfg.get("isolate_network")):
-        orbctl("delete", "-f", golden, check=False)
-        raise VMError(f"imported {golden} lost its isolation settings: {cfg}")
-    record = {"refreshed_at": now(), "image_file": str(file), "image_sha256": sha, "golden_machine": golden,
-              "golden_machine_id": rec.get("id"), "boot_log_lines": boot_log_lines(golden), "config": cfg,
-              "seconds": round(time.monotonic() - t0, 2)}
+    old = image_fingerprint(alias)
+    if old is not None:
+        incus("image", "delete", old, check=False)
+        incus("image", "alias", "delete", alias, check=False)
+    if incus("query", f"/1.0/images/{sha}", check=False).returncode == 0:
+        incus("image", "delete", sha)
+    incus("image", "import", str(file), "--alias", alias, timeout=1800)
+    fp = image_fingerprint(alias)
+    if fp != sha:
+        raise VMError(f"imported image fingerprint {fp} != file sha256 {sha}")
+    record = {"refreshed_at": now(), "image_file": str(file), "image_sha256": sha, "golden_alias": alias,
+              "fingerprint": fp, "seconds": round(time.monotonic() - t0, 2)}
     path = refresh_record_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
@@ -191,43 +230,98 @@ def import_golden(image: dict) -> dict:
 
 
 def refresh_golden() -> dict:
-    with serial_lock():
+    with exclusive_lock():
         return import_golden(golden_image())
 
 
 def fresh_golden() -> dict:
-    """The refresh record for the current golden machine; refuse if there is none.
-
-    A refresh re-imports the golden machine from the sha256-checked image file and gives it
-    a new machine id, so a matching id means nothing has replaced the machine since. Run
-    `runvm.py refresh-golden` once at the start of every batch.
-    """
+    """The refresh record for the current golden image; refuse if the image Incus holds under
+    the alias is not the one in golden.image.json. Run `runvm.py refresh-golden` once at the
+    start of every batch."""
     image = golden_image()
     path = refresh_record_path()
     if not path.exists():
         raise VMError("no golden refresh recorded; run `runvm.py refresh-golden` first")
     r = json.loads(path.read_text())
-    rec = machine_record(image["golden_machine"])
     if r.get("image_sha256") != image["sha256"]:
         raise VMError("last golden refresh used a different image; run `runvm.py refresh-golden`")
-    if rec is None or rec.get("id") != r.get("golden_machine_id"):
-        raise VMError(f"{image['golden_machine']} is not the machine from the last refresh "
-                      f"({None if rec is None else rec.get('id')} != {r.get('golden_machine_id')}); run `runvm.py refresh-golden`")
-    if rec.get("state") != "stopped":
-        raise VMError(f"{image['golden_machine']} is {rec.get('state')}; it may have changed; run `runvm.py refresh-golden`")
-    # A fresh import has an empty console log; any boot since the refresh leaves systemd output.
-    if boot_log_lines(image["golden_machine"]) != r.get("boot_log_lines"):
-        raise VMError(f"{image['golden_machine']} has booted since the last refresh; run `runvm.py refresh-golden`")
+    fp = image_fingerprint(image["golden_alias"])
+    if fp != image["sha256"]:
+        raise VMError(f"image {image['golden_alias']} is {fp}, golden.image.json expects {image['sha256']}; "
+                      f"run `runvm.py refresh-golden`")
     return r
 
 
 def host_addresses() -> tuple[list[str], list[str]]:
-    """The Mac's own non-loopback interface addresses, to block from the guest."""
-    out = subprocess.run(["ifconfig"], capture_output=True, text=True, check=True).stdout
-    v4 = sorted({m for m in re.findall(r"\binet (\d+\.\d+\.\d+\.\d+)", out) if not m.startswith("127.")})
-    v6 = sorted({m.split("%")[0] for m in re.findall(r"\binet6 ([0-9a-fA-F:%\w]+)", out)
-                 if not m.startswith(("fe80", "::1")) and m != "::1"})
-    return v4, v6
+    """This host's own non-loopback, non-link-local interface addresses (including the bridge
+    gateway), to block from the guest."""
+    out = json.loads(subprocess.run(["ip", "-j", "addr"], capture_output=True, text=True, check=True).stdout)
+    v4, v6 = set(), set()
+    for iface in out:
+        for a in iface.get("addr_info", []):
+            ip = a.get("local", "")
+            if a.get("family") == "inet" and not ip.startswith("127."):
+                v4.add(ip)
+            elif a.get("family") == "inet6" and a.get("scope") == "global":
+                v6.add(ip)
+    return sorted(v4), sorted(v6)
+
+
+# --------------------------------------------------------------------------- locks
+
+
+def _flock(path: Path, mode: int) -> object:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = open(path, "a+")
+    try:
+        fcntl.flock(f, mode | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        return None
+    return f
+
+
+@contextlib.contextmanager
+def exclusive_lock() -> Iterator[None]:
+    """Nothing else may run: scoring, tests, golden refresh, gc."""
+    f = _flock(export_dir() / ".runvm.mode.lock", fcntl.LOCK_EX)
+    if f is None:
+        raise VMError(f"{LOCK_BUSY} {export_dir() / '.runvm.mode.lock'}; scoring and tests run alone")
+    try:
+        yield
+    finally:
+        f.close()
+
+
+serial_lock = exclusive_lock  # former name, kept for callers
+
+
+@contextlib.contextmanager
+def agent_slot() -> Iterator[int]:
+    """A shared mode lock (other agent sessions may run, scoring may not) plus one free CPU-set slot."""
+    mode = _flock(export_dir() / ".runvm.mode.lock", fcntl.LOCK_SH)
+    if mode is None:
+        raise VMError(f"{LOCK_BUSY} {export_dir() / '.runvm.mode.lock'} exclusively (scoring or a test is running)")
+    try:
+        for k in range(len(host_config()["agent_cpusets"])):
+            slot = _flock(export_dir() / f".runvm.slot-{k}.lock", fcntl.LOCK_EX)
+            if slot is not None:
+                try:
+                    yield k
+                finally:
+                    slot.close()
+                return
+        raise VMError(f"{LOCK_BUSY} every agent CPU-set slot")
+    finally:
+        mode.close()
+
+
+def cpuset_size(cpuset: str) -> int:
+    n = 0
+    for part in cpuset.split(","):
+        lo, _, hi = part.partition("-")
+        n += (int(hi) - int(lo) + 1) if hi else 1
+    return n
 
 
 # --------------------------------------------------------------------------- machine state
@@ -264,48 +358,71 @@ def machine_name(kind: str, run_id: str) -> str:
     return (PREFIXES[kind] + slug)[:60].rstrip("-")
 
 
+def check_isolation(name: str) -> dict:
+    """The instance must be unprivileged, have only its root disk and one NIC on the cpph
+    bridge, and carry the expected CPU and memory limits."""
+    hc = host_config()
+    info = instance_info(name)
+    cfg, devs = info.get("expanded_config", {}), info.get("expanded_devices", {})
+    problems = []
+    if cfg.get("security.privileged", "false") != "false":
+        problems.append("privileged")
+    for dname, d in devs.items():
+        if d.get("type") == "disk" and d.get("path") != "/":
+            problems.append(f"extra disk {dname}")
+        elif d.get("type") == "nic" and d.get("network") != hc["network"]:
+            problems.append(f"nic {dname} not on {hc['network']}")
+        elif d.get("type") not in ("disk", "nic"):
+            problems.append(f"device {dname} of type {d.get('type')}")
+    if problems:
+        raise VMError(f"{name} is not isolated: {problems}")
+    return {"limits.cpu": cfg.get("limits.cpu"), "limits.memory": cfg.get("limits.memory"),
+            "security.privileged": cfg.get("security.privileged", "false"),
+            "devices": {k: {kk: v.get(kk) for kk in ("type", "path", "network", "pool")} for k, v in devs.items()}}
+
+
 def create(run_id: str, run_dir: Path, *, kind: str = "run", cpus: int = DEFAULT_LIMITS["cpus"],
-           memory_mib: int = DEFAULT_LIMITS["memory_mib"], source: str = "clone") -> Machine:
+           memory_mib: int = DEFAULT_LIMITS["memory_mib"], cpuset: str | None = None) -> Machine:
+    """Launch a fresh container from the golden image. Call inside session(), which holds the
+    locks and chooses the CPU set."""
+    hc = host_config()
     image = golden_image()
-    golden = image["golden_machine"]
-    refresh = fresh_golden() if source == "clone" else None
+    refresh = fresh_golden()
+    cpuset = cpuset or hc["eval_cpuset"]
+    if cpuset_size(cpuset) != cpus:
+        raise VMError(f"cpus={cpus} does not match CPU set {cpuset}")
     name = machine_name(kind, run_id)
     if machine_record(name) is not None:
         raise VMError(f"machine {name} already exists; destroy it or run gc")
     m = Machine(name, run_id, kind, run_dir, {
-        "run_id": run_id, "kind": kind, "machine": name, "source": source,
-        "image": {"file": image["file"], "sha256": image["sha256"], "golden_machine": golden,
-                  "golden_machine_id": refresh and refresh["golden_machine_id"],
-                  "golden_refreshed_at": refresh and refresh["refreshed_at"], "lock_sha256": image.get("lock_sha256")},
-        "limits": {"cpus": cpus, "memory_mib": memory_mib},
+        "run_id": run_id, "kind": kind, "machine": name, "backend": "incus",
+        "image": {"file": image["file"], "sha256": image["sha256"], "golden_alias": image["golden_alias"],
+                  "golden_refreshed_at": refresh["refreshed_at"], "lock_sha256": image.get("lock_sha256")},
+        "limits": {"cpus": cpus, "cpuset": cpuset, "memory_mib": memory_mib},
         "timestamps": {"create_start": now()}, "durations_s": {}, "execs": [], "transfers": [],
     })
     m.save()
     t0 = time.monotonic()
     try:
-        if source == "clone":
-            orbctl("clone", golden, name)
-        elif source == "import":
-            orbctl("import", "-n", name, image["file"], timeout=1800)
-        else:
-            raise VMError(f"unknown source {source}")
+        cfg = {**hc["instance_config"], "limits.cpu": cpuset, "limits.memory": f"{memory_mib}MiB"}
+        args = ["init", image["sha256"], name, "-s", hc["storage_pool"], "-n", hc["network"]]
+        for k, v in cfg.items():
+            args += ["-c", f"{k}={v}"]
+        incus(*args, timeout=600)
         t_copy = time.monotonic()
-        orbctl("config", "set", f"machine.{name}.cpu", str(cpus))
-        orbctl("config", "set", f"machine.{name}.memory_mib", str(memory_mib))
-        orbctl("start", name)
+        incus("start", name)
         deadline = time.monotonic() + 120
-        while guest(name, ["true"], check=False, timeout=30).returncode != 0:
+        while True:
+            r = guest(name, ["sh", "-c", "ip -4 -o addr show dev eth0 | grep -q inet"], check=False, timeout=30)
+            if r.returncode == 0:
+                break
             if time.monotonic() > deadline:
-                raise VMError(f"{name} did not become ready")
-            time.sleep(0.2)
+                raise VMError(f"{name} did not become ready (no IPv4 address)")
+            time.sleep(0.3)
         t_start = time.monotonic()
-        rec = machine_record(name) or {}
-        cfg = rec.get("config", {})
-        if not (cfg.get("isolated") and cfg.get("isolate_network")):
-            raise VMError(f"{name} is not isolated: {cfg}")
+        m.meta["machine_config"] = check_isolation(name)
         harden_network(name)
-        m.meta["machine_id"] = rec.get("id")
-        m.meta["machine_config"] = cfg
+        m.meta["machine_id"] = instance_info(name).get("config", {}).get("volatile.uuid")
         m.meta["timestamps"]["ready"] = now()
         m.meta["durations_s"].update({
             "create_copy": round(t_copy - t0, 3), "create_start": round(t_start - t_copy, 3),
@@ -320,7 +437,8 @@ def create(run_id: str, run_dir: Path, *, kind: str = "run", cpus: int = DEFAULT
 
 
 def harden_network(name: str) -> None:
-    """Make sure the egress table is loaded and block the Mac's own addresses."""
+    """Make sure the guest egress table is loaded and block the host's own addresses in it.
+    The host firewall (host/cpph-host.nft) enforces the same policy outside the guest."""
     if guest(name, ["nft", "list", "table", "inet", "cpph_egress"], check=False).returncode != 0:
         guest(name, ["nft", "-f", "/etc/cpph/egress.nft"])
     v4, v6 = host_addresses()
@@ -334,7 +452,7 @@ def destroy(m: Machine) -> None:
     m.meta["timestamps"]["destroy_start"] = now()
     err = None
     if machine_record(m.name) is not None:
-        proc = orbctl("delete", "-f", m.name, check=False, timeout=300)
+        proc = incus("delete", "-f", m.name, check=False, timeout=300)
         if proc.returncode != 0:
             err = proc.stderr.decode(errors="replace").strip()[:300]
     gone = machine_record(m.name) is None
@@ -349,30 +467,31 @@ def destroy(m: Machine) -> None:
 
 
 @contextlib.contextmanager
-def serial_lock() -> Iterator[None]:
-    """One VM session at a time on this host (refresh tokens rotate; timing noise)."""
-    path = export_dir() / ".runvm.lock"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise VMError(f"another runvm session holds {path}; runs are serial") from None
-        try:
-            yield
-        finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
-
-
-@contextlib.contextmanager
 def session(run_id: str, run_dir: Path, **kwargs) -> Iterator[Machine]:
-    """Create a machine, yield it, and always destroy it."""
-    with serial_lock():
-        m = create(run_id, run_dir, **kwargs)
-        try:
-            yield m
-        finally:
-            destroy(m)
+    """Create a machine, yield it, and always destroy it. Agent ("run") sessions share the
+    host with other agent sessions on disjoint CPU sets; "eval" and "test" sessions run
+    alone, and refuse to start while any run container exists."""
+    kind = kwargs.get("kind", "run")
+    if kind == "run":
+        with agent_slot() as k:
+            cpuset = host_config()["agent_cpusets"][k]
+            m = create(run_id, run_dir, cpuset=cpuset, **kwargs)
+            m.meta["agent_slot"] = k
+            m.save()
+            try:
+                yield m
+            finally:
+                destroy(m)
+    else:
+        with exclusive_lock():
+            others = [r["name"] for r in machines() if r.get("name", "").startswith(tuple(PREFIXES.values()))]
+            if others:
+                raise VMError(f"containers still exist ({others}); scoring must run alone: run `runvm.py gc`")
+            m = create(run_id, run_dir, cpuset=host_config()["eval_cpuset"], **kwargs)
+            try:
+                yield m
+            finally:
+                destroy(m)
 
 
 # --------------------------------------------------------------------------- transfers
@@ -611,7 +730,7 @@ def exec_in(m: Machine, argv: list[str], *, cwd: str, env: dict[str, str], timeo
             rc, backstop = None, True
     wall = time.monotonic() - t0
     rec.update({"ended": now(), "wall_s": round(wall, 3), "exit_code": rc,
-                # timeout(1) exits 124 after TERM; a KILLed process surfaces through orbctl as 255.
+                # timeout(1) exits 124 after TERM and 137 after KILL.
                 "timed_out": backstop or (rc != 0 and wall >= timeout_s - 0.5), "host_backstop_kill": backstop})
     m.meta["execs"].append(rec)
     m.save()
@@ -710,12 +829,14 @@ def evaluate(run_id: str, run_dir: Path, *, task: str, candidate: Path, out: Pat
 
 
 def gc(prefixes: tuple[str, ...] = tuple(PREFIXES.values())) -> list[str]:
+    """Delete leftover run/eval/test containers. Runs alone (exclusive lock)."""
     deleted = []
-    for rec in machines():
-        name = rec.get("name", "")
-        if name.startswith(prefixes):
-            orbctl("delete", "-f", name, check=False)
-            deleted.append(name)
+    with exclusive_lock():
+        for rec in machines():
+            name = rec.get("name", "")
+            if name.startswith(prefixes):
+                incus("delete", "-f", name, check=False, timeout=300)
+                deleted.append(name)
     return deleted
 
 
@@ -759,7 +880,7 @@ def verify(run_dir: Path, *, with_auth: Path | None, condition: str = "none") ->
     """Materialize a condition with install.py, start a fresh run machine, and run
     verify_isolation.sh in it as the agent would run."""
     run_id = "verify-" + datetime.now().strftime("%Y%m%d-%H%M%S")
-    run_root = Path("/private/tmp/cpph-runs") / run_id
+    run_root = runs_root() / run_id
     subprocess.run([sys.executable, str(REPO_ROOT / "experiment/baselines/install.py"), "--condition", condition,
                     "--host", "codex", "--run-root", str(run_root)], check=True, stdout=subprocess.DEVNULL)
     (run_root / "workspace").mkdir()
@@ -777,7 +898,9 @@ def verify(run_dir: Path, *, with_auth: Path | None, condition: str = "none") ->
             if with_auth:
                 push_codex_auth(m, env["CODEX_HOME"], with_auth)
             env.update({f"EXPECT_{k.upper()}": v for k, v in exp.items()})
-            env.update({"RUN_ROOT": str(run_root), "HOST_IPS": " ".join(v4 + v6 + ["host.orb.internal", "host.internal"]),
+            probes = host_config().get("probe_addresses", [])
+            env.update({"RUN_ROOT": str(run_root), "HOST_IPS": " ".join(v4 + v6), "PROBE_IPS": " ".join(probes),
+                        "LIMIT_CPUSET": m.meta["limits"]["cpuset"],
                         "HOST_PORT": str(port), "LIMIT_CPUS": str(m.meta["limits"]["cpus"]),
                         "LIMIT_MEMORY_MIB": str(m.meta["limits"]["memory_mib"]), "CHECK_AUTH": "1" if with_auth else "0"})
             rec = exec_in(m, ["bash", "/opt/cpph-verify/verify_isolation.sh"], cwd=str(run_root / "workspace"), env=env,
@@ -795,17 +918,18 @@ def verify(run_dir: Path, *, with_auth: Path | None, condition: str = "none") ->
         print(f"secret scan of {run_dir} and {run_root}: {len(hits)} hits {hits}")
     print(f"create {m.meta['durations_s']['create_total']}s, destroy {m.meta['durations_s']['destroy']}s, "
           f"exit {rec['exit_code']}")
+    import shutil
+    shutil.rmtree(run_root, ignore_errors=True)
     return 0 if rec["exit_code"] == 0 else 1
 
 
 def time_create(n: int, run_dir: Path) -> dict:
-    results: dict[str, list[dict]] = {"clone": [], "import": []}
+    results: dict[str, list[dict]] = {"launch": []}
     for i in range(n):
-        for source in ("clone", "import"):
-            d = run_dir / f"{source}-{i}"
-            with session(f"timing-{source}-{i}", d, kind="test", source=source) as m:
-                pass
-            results[source].append({**m.meta["durations_s"]})
+        d = run_dir / f"launch-{i}"
+        with session(f"timing-{i}", d, kind="test") as m:
+            pass
+        results["launch"].append({**m.meta["durations_s"]})
     (run_dir / "time-create.json").write_text(json.dumps(results, indent=2) + "\n")
     return results
 
@@ -835,7 +959,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--run-id", required=True)
     p.add_argument("--kind", choices=sorted(PREFIXES), default="run")
-    p.add_argument("--source", choices=("clone", "import"), default="clone")
+    p.add_argument("--cpuset", default=None, help="CPU set (default: the eval set); no locks are taken")
     limits(p)
     p = sub.add_parser("push")
     p.add_argument("--run-dir", type=Path, required=True)
@@ -890,7 +1014,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("time-create")
     p.add_argument("--n", type=int, default=3)
     p.add_argument("--run-dir", type=Path, default=None)
-    sub.add_parser("refresh-golden", help="re-import cpph-golden from the sha256-checked image file (once per batch)")
+    sub.add_parser("refresh-golden", help="re-import the golden image from the sha256-checked file (once per batch)")
     sub.add_parser("gc")
     sub.add_parser("list")
     a = ap.parse_args(argv)
@@ -900,7 +1024,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if a.cmd == "create":
-            m = create(a.run_id, a.run_dir, kind=a.kind, cpus=a.cpus, memory_mib=a.memory_mib, source=a.source)
+            m = create(a.run_id, a.run_dir, kind=a.kind, cpus=a.cpus, memory_mib=a.memory_mib, cpuset=a.cpuset)
             print(json.dumps({"machine": m.name, "durations_s": m.meta["durations_s"]}))
         elif a.cmd == "push":
             print(json.dumps(push_dir(Machine.load(a.run_dir), a.src, a.dst)))
@@ -951,7 +1075,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"deleted": gc()}))
         elif a.cmd == "list":
             for rec in machines():
-                print(rec.get("name"), rec.get("state"), (rec.get("config") or {}).get("isolated"))
+                print(rec.get("name"), rec.get("status"), (rec.get("config") or {}).get("limits.cpu"))
     except VMError as exc:
         print(f"runvm: {exc}", file=sys.stderr)
         return 1

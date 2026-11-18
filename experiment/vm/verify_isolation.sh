@@ -1,8 +1,9 @@
 #!/bin/bash
-# Verify a fresh run machine from the inside, as the agent runs: unprivileged user,
+# Verify a fresh container from the inside, as the agent runs: unprivileged user,
 # `env -i` environment from condition.json. Driven by `runvm.py verify`, which sets:
-#   RUN_ROOT, HOST_IPS (Mac addresses and names), HOST_PORT (a live listener on the Mac),
-#   LIMIT_CPUS, LIMIT_MEMORY_MIB, CHECK_AUTH, EXPECT_<TOOL> pinned versions.
+#   RUN_ROOT, HOST_IPS (the host's addresses, including the bridge gateway), HOST_PORT (a
+#   live listener on the host), PROBE_IPS (campus addresses that must be unreachable),
+#   LIMIT_CPUS, LIMIT_CPUSET, LIMIT_MEMORY_MIB, CHECK_AUTH, EXPECT_<TOOL> pinned versions.
 # Prints one PASS/FAIL line per check; exits 1 if any check fails.
 set -u
 fails=0
@@ -17,18 +18,24 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/verify.XXXXXX")
 # --- identity and privilege
 [ "$(id -u)" != 0 ] && pass user "runs as $(id -un) uid $(id -u)" || fail user "runs as root"
 check no-sudo "sudo -n true is refused" bash -c '! sudo -n true'
-check no-macctl "macctl/mac cannot reach macOS" bash -c '! timeout 10 macctl run /usr/bin/true && ! timeout 10 mac /usr/bin/true'
+check no-guest-api "no /dev/incus guest API socket" test ! -e /dev/incus
+check no-kvm "no /dev/kvm" test ! -e /dev/kvm
 check root-home-closed "/root is not readable" bash -c '! ls /root'
 
 # --- host filesystem
-for p in /Users /mnt/mac /Volumes /System /Applications; do
+for p in /var/lib/incus /etc/cpph-host /home/dradoncic /Users; do
   check "no-$p" "$p absent" test ! -e "$p"
 done
+homes=$(ls /home)
+[ "$homes" = cpph ] && pass only-guest-home "/home holds only cpph" || fail only-guest-home "/home: $homes"
+# lxcfs (fuse.lxcfs) is Incus's read-only view of /proc and /sys for container limits; it
+# exposes no host files. Any other shared filesystem fails.
 shared=$(awk '{ for (i = 1; i <= NF; i++) if ($i == "-") { print $(i+1), $5; break } }' /proc/self/mountinfo \
-  | grep -E '^(virtiofs|9p|nfs|nfs4|fuse\.[a-z]+|cifs|smb3) ' || true)
-[ -z "$shared" ] && pass no-shared-mounts "no virtiofs/9p/nfs/fuse/smb mounts" || fail no-shared-mounts "$shared"
-[ -z "$(grep -E ' /(Users|mnt/mac|Volumes)' /proc/self/mountinfo)" ] && pass no-host-mountpoints "no host mount points" \
-  || fail no-host-mountpoints "$(grep -E ' /(Users|mnt/mac|Volumes)' /proc/self/mountinfo)"
+  | grep -E '^(virtiofs|9p|nfs|nfs4|fuse\.[a-z]+|cifs|smb3) ' | grep -v '^fuse\.lxcfs ' || true)
+[ -z "$shared" ] && pass no-shared-mounts "no virtiofs/9p/nfs/fuse/smb mounts (lxcfs only)" || fail no-shared-mounts "$shared"
+disks=$(awk '{ for (i = 1; i <= NF; i++) if ($i == "-") { print $(i+1), $5; break } }' /proc/self/mountinfo \
+  | grep -E '^(ext4|xfs|btrfs|zfs) ' | awk '{print $2}' | sort -u | tr '\n' ' ')
+[ "$disks" = "/ " ] && pass no-host-mountpoints "only the root filesystem is a disk mount" || fail no-host-mountpoints "disk mounts: $disks"
 
 # --- owner skills and private material
 for d in /home/cpph/.agents /home/cpph/.codex /home/cpph/.claude /home/cpph/.claude.json "$HOME/.claude" "$CODEX_HOME/skills"; do
@@ -48,17 +55,19 @@ for url in https://api.openai.com/v1/models https://chatgpt.com/ https://auth.op
   code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$url")
   [ "$code" != 000 ] && pass "net:$url" "reachable (HTTP $code)" || fail "net:$url" "unreachable"
 done
-for ip in $HOST_IPS 192.168.139.1 192.168.138.1; do
+for ip in $HOST_IPS $PROBE_IPS; do
   case $ip in *:*) url="http://[$ip]:$HOST_PORT/";; *) url="http://$ip:$HOST_PORT/";; esac
   code=$(curl -s -m 4 -o /dev/null -w '%{http_code}' "$url")
   [ "$code" = 000 ] && pass "blocked:$ip" "host listener unreachable" || fail "blocked:$ip" "reached host (HTTP $code)"
 done
 
 # --- resource limits
-want_cpu="$((LIMIT_CPUS * 100000)) 100000"
-[ "$(cat /sys/fs/cgroup/cpu.max)" = "$want_cpu" ] && pass cpu-limit "cpu.max $want_cpu" || fail cpu-limit "cpu.max $(cat /sys/fs/cgroup/cpu.max)"
-want_mem=$((LIMIT_MEMORY_MIB * 1048576))
-[ "$(cat /sys/fs/cgroup/memory.max)" = "$want_mem" ] && pass mem-limit "memory.max $want_mem" || fail mem-limit "memory.max $(cat /sys/fs/cgroup/memory.max)"
+got_set=$(cat /sys/fs/cgroup/cpuset.cpus.effective 2>/dev/null)
+[ "$got_set" = "$LIMIT_CPUSET" ] && pass cpuset "cpuset.cpus.effective $got_set" || fail cpuset "cpuset.cpus.effective '$got_set', want $LIMIT_CPUSET"
+[ "$(nproc)" = "$LIMIT_CPUS" ] && pass cpu-count "nproc $(nproc)" || fail cpu-count "nproc $(nproc), want $LIMIT_CPUS"
+mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+[ "$mem_kib" = "$((LIMIT_MEMORY_MIB * 1024))" ] && pass mem-limit "MemTotal ${mem_kib} kB (lxcfs view of the limit)" \
+  || fail mem-limit "MemTotal ${mem_kib} kB, want $((LIMIT_MEMORY_MIB * 1024))"
 
 # --- pinned toolchain
 ver() { # name, expected substring, command...
@@ -117,6 +126,9 @@ else
 fi
 
 # --- Codex's own Linux sandbox (no model call)
+[ "$(stat -c '%a %U' /usr/bin/bwrap)" = "4755 root" ] && pass bwrap-setuid "/usr/bin/bwrap 4755 root (setuid mode)" \
+  || fail bwrap-setuid "$(stat -c '%a %U' /usr/bin/bwrap)"
+check bwrap-no-caps "setuid bwrap refuses --cap-add for the agent" bash -c '! bwrap --bind / / --cap-add ALL -- true' 
 mkdir -p "$WORK/ws"
 out=$(cd "$WORK/ws" && codex sandbox -c 'sandbox_mode="workspace-write"' -c sandbox_workspace_write.network_access=false -- \
   sh -c 'echo ok > inside && echo wrote; echo x > /etc/cpph-probe 2>/dev/null && echo ETC-WRITABLE; curl -s -m5 -o /dev/null https://chatgpt.com && echo NET-OPEN' 2>&1)

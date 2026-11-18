@@ -1,14 +1,15 @@
-"""Timing-noise sanity check: run microbench.cpp N times on the host and in a fresh run VM.
+"""Timing-noise sanity check: run microbench.cpp N times on the host and in a fresh scoring container.
 
     uv run python experiment/vm/noise/noise_check.py [--n 20]
 
-Both sides compile with their own clang at -O2 (host: Apple clang; guest: the golden
-image's clang 18), so compare dispersion (IQR/median), not absolute times.
+Both sides compile at -O2 with their own compiler (host: clang++ if present, else g++; guest:
+the golden image's clang 18), so compare dispersion (IQR/median), not absolute times.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import statistics
 import subprocess
 import sys
@@ -37,13 +38,13 @@ def main() -> int:
     out_dir = runvm.export_dir() / "noise" / datetime.now().strftime("%Y%m%d-%H%M%S")
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "mb"
-        subprocess.run(["clang++", "-std=c++20", "-O2", str(SRC), "-o", str(exe)], check=True)
+        subprocess.run([shutil.which("clang++") or "g++", "-std=c++20", "-O2", str(SRC), "-o", str(exe)], check=True)
         host = [float(subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.split()[0])
                 for _ in range(a.n)]
     with runvm.session("noise", out_dir, kind="test") as m:
-        runvm.push_dir(m, SRC.parent, "/private/tmp/noise", exclude=("__pycache__",))
+        runvm.push_dir(m, SRC.parent, "/opt/noise", exclude=("__pycache__",))
         script = f"clang++ -std=c++20 -O2 microbench.cpp -o mb && for i in $(seq {a.n}); do ./mb; done"
-        rec = runvm.exec_in(m, ["sh", "-c", script], cwd="/private/tmp/noise", env={"PATH": runvm.GUEST_PATH},
+        rec = runvm.exec_in(m, ["sh", "-c", script], cwd="/opt/noise", env={"PATH": runvm.GUEST_PATH},
                             timeout_s=600, stdout_path=out_dir / "guest.stdout", stderr_path=out_dir / "guest.stderr")
         if rec["exit_code"] != 0:
             raise SystemExit((out_dir / "guest.stderr").read_text())

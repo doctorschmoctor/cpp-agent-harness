@@ -1,0 +1,29 @@
+{
+  "comment": "Host layout for runvm.py on shift-01 (Incus). setup_host.sh creates the pool and bridge; cpph-host.nft firewalls the bridge. CPU sets are guest vCPU ids of the host; agent containers each get one agent set, scoring and test containers get eval_cpuset, which no agent set overlaps.",
+  "storage_pool": "cpph",
+  "network": "cpphbr0",
+  "gateway": "10.77.41.1",
+  "extra_blocked_v4": [
+    "155.246.0.0/16"
+  ],
+  "golden_alias": "cpph-golden",
+  "runs_root": "/var/tmp/cpph-runs",
+  "agent_cpusets": [
+    "8-11",
+    "12-15",
+    "16-19",
+    "20-23"
+  ],
+  "eval_cpuset": "56-59",
+  "memory_mib": 8192,
+  "instance_config": {
+    "security.privileged": "false",
+    "security.nesting": "true",
+    "security.guestapi": "false",
+    "boot.autostart": "false"
+  },
+  "probe_addresses": [
+    "155.246.1.20",
+    "155.246.103.1"
+  ]
+}

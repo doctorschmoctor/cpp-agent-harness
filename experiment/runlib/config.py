@@ -27,7 +27,8 @@ PINS_PATH = EXPERIMENT / "baselines" / "pins.json"
 VM_DIR = EXPERIMENT / "vm"
 
 # Run roots are mirrored at the same absolute path inside the guest (experiment/vm/README.md).
-RUNS_ROOT = Path("/private/tmp/cpph-runs")
+# The host directory is created mode 0700 by runvm.runs_root() (shared host).
+RUNS_ROOT = Path(json.loads((EXPERIMENT / "vm" / "host" / "host.json").read_text())["runs_root"])
 
 CONDITIONS = ("none", "cpph", "pstack", "superpowers")
 HOST = "codex"

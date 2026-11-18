@@ -165,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"rescoring {rec['attempt_id']}")
                 run_dir = config.REPO_ROOT / rec["run_dir"]
                 rec.pop("score_skipped", None)
+                config.runvm().runs_root()
                 scratch = config.RUNS_ROOT / f"{rec['run_id']}.rescore"
                 cand = execute.extract_workspace(run_dir, scratch)
                 try:

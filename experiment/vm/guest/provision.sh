@@ -24,6 +24,22 @@ for spec in $APT_PKGS; do
   esac
 done
 
+log "guest user $GUEST_USER, uid $GUEST_UID (the base image's ubuntu user is removed)"
+if id ubuntu >/dev/null 2>&1; then userdel -r ubuntu 2>/dev/null || userdel ubuntu; fi
+if ! id "$GUEST_USER" >/dev/null 2>&1; then
+  groupadd -g "$GUEST_UID" "$GUEST_USER"
+  useradd -m -u "$GUEST_UID" -g "$GUEST_UID" -s /bin/bash "$GUEST_USER"
+fi
+[ "$(id -u "$GUEST_USER")" = "$GUEST_UID" ] || { echo "$GUEST_USER has uid $(id -u "$GUEST_USER"), want $GUEST_UID" >&2; exit 1; }
+
+log "bubblewrap setuid root, for the Codex sandbox"
+# Codex 0.167's Linux sandbox requires bubblewrap. In an unprivileged container on a host with
+# kernel.apparmor_restrict_unprivileged_userns=1, the agent user cannot create user namespaces,
+# so bwrap runs in its documented setuid mode: it sets up the namespaces with container-root
+# privileges and drops them before running the command (it refuses --cap-add for non-root).
+# Container root is not host root. The containers also need security.nesting=true (mounts).
+chmod 4755 /usr/bin/bwrap
+
 log "compiler defaults: clang 18 (cc, c++, llvm-symbolizer for sanitizer reports)"
 update-alternatives --install /usr/bin/cc cc /usr/bin/clang 100
 update-alternatives --install /usr/bin/c++ c++ /usr/bin/clang++ 100
@@ -58,9 +74,8 @@ uv python install "$UV_PYTHON"
 chmod -R a+rX /opt/uv
 chown -R "$GUEST_USER:" /opt/uv/cache
 
-log "guest user $GUEST_USER: no sudo, locked root"
-id "$GUEST_USER" >/dev/null
-rm -f /etc/sudoers.d/orbstack /etc/sudoers.d/90-incus
+log "guest user $GUEST_USER (uid $GUEST_UID): no sudo, locked root"
+rm -f /etc/sudoers.d/orbstack /etc/sudoers.d/90-incus /etc/sudoers.d/90-cloud-init-users
 for g in sudo adm lxd; do gpasswd -d "$GUEST_USER" "$g" >/dev/null 2>&1 || true; done
 passwd -l root >/dev/null
 
@@ -70,9 +85,6 @@ install -m 0644 "$BUILD/egress.nft" /etc/cpph/egress.nft
 install -m 0644 "$BUILD/cpph-egress.service" /etc/systemd/system/cpph-egress.service
 systemctl enable cpph-egress.service
 nft -f /etc/cpph/egress.nft
-
-log "run-root mirror base"
-install -d -m 0755 /private /private/tmp
 
 log "manifest"
 install -m 0755 "$BUILD/manifest.sh" /etc/cpph/manifest.sh

@@ -12,7 +12,7 @@ Per attempt (results/<batch>/runs/<attempt_id>/):
   eval/vm.json, eval/evaluator.*, score.json, score.logs/   evaluator VM (separate time)
   record.json                                  everything above summarized; one runs.jsonl row
 
-Staging happens outside the repository (/private/tmp/cpph-runs/<run_id>.out). A staged run is
+Staging happens outside the repository (<runs_root>/<run_id>.out, runs_root from experiment/vm/host/host.json). A staged run is
 secret-scanned and redacted before it is moved under results/.
 """
 
@@ -187,6 +187,7 @@ def run_attempt(batch: "Batch", slot: schedule.Slot, attempt_no: int, settings: 
     rv = config.runvm()
     attempt_id = f"{slot.slot_id}-a{attempt_no}"
     run_id = f"{batch.name}-{attempt_id}"
+    rv.runs_root()  # creates the shared-host run directory with mode 0700
     run_root = config.RUNS_ROOT / run_id
     staging = config.RUNS_ROOT / f"{run_id}.out"
     for d in (run_root, staging):
@@ -565,10 +566,21 @@ def host_info() -> dict:
             return subprocess.run(a, capture_output=True, text=True, timeout=20).stdout.strip()
         except (OSError, subprocess.TimeoutExpired):
             return None
-    return {"platform": platform.platform(), "machine": platform.machine(), "cpu": sh("sysctl", "-n", "machdep.cpu.brand_string"),
-            "hw_model": sh("sysctl", "-n", "hw.model"), "memsize": sh("sysctl", "-n", "hw.memsize"),
-            "macos": sh("sw_vers", "-productVersion"), "orbstack": sh("orbctl", "version"),
-            "host_codex": sh("/opt/homebrew/bin/codex", "--version"), "python": platform.python_version()}
+
+    def read(path, key=None):
+        try:
+            text = Path(path).read_text()
+        except OSError:
+            return None
+        if key is None:
+            return text.strip()
+        return next((ln.split(":", 1)[1].strip() for ln in text.splitlines() if ln.startswith(key)), None)
+    os_release = dict(ln.split("=", 1) for ln in (read("/etc/os-release") or "").splitlines() if "=" in ln)
+    return {"platform": platform.platform(), "machine": platform.machine(), "hostname": platform.node(),
+            "cpu": read("/proc/cpuinfo", "model name"), "cpus_online": os.cpu_count(),
+            "mem_total": read("/proc/meminfo", "MemTotal"), "kernel": platform.release(),
+            "os": os_release.get("PRETTY_NAME", "").strip('"'), "incus": sh("incus", "--version"),
+            "loadavg": read("/proc/loadavg"), "python": platform.python_version()}
 
 
 def repo_state() -> dict:
