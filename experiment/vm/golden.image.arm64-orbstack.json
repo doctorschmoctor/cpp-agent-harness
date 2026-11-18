@@ -26,5 +26,6 @@
     "tag": "assets-v1",
     "asset": "cpph-golden-20261118-700e4a89.tar.zst",
     "url": "https://github.com/doctorschmoctor/cpp-agent-harness/releases/download/assets-v1/cpph-golden-20261118-700e4a89.tar.zst"
-  }
+  },
+  "release_note": "Removed from release assets-v1 on 2026-11-18 (owner decision); replaced by the x86-64 image. Rebuild with build_golden.py on branch archive/orbstack-calibration (arm64 Mac, OrbStack)."
 }

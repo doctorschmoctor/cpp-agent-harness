@@ -17,5 +17,10 @@
     "publish_and_export": 38.0,
     "import": 7.9
   },
-  "release": null
+  "release": {
+    "repo": "doctorschmoctor/cpp-agent-harness",
+    "tag": "assets-v1",
+    "asset": "cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
+    "url": "https://github.com/doctorschmoctor/cpp-agent-harness/releases/download/assets-v1/cpph-golden-amd64-20261118-a35fdbb4.tar.zst"
+  }
 }
