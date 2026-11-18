@@ -669,9 +669,10 @@ def run_agent(run_id: str, run_dir: Path, *, run_root: Path, workspace: Path, ar
 def evaluate(run_id: str, run_dir: Path, *, task: str, candidate: Path, out: Path, timeout_s: float = 7200,
              condition_state_paths: str | None = None, repo_paths: tuple[str, ...] = EVAL_REPO_PATHS,
              cpus: int = DEFAULT_LIMITS["cpus"], memory_mib: int = DEFAULT_LIMITS["memory_mib"],
-             evaluator: str = "benchmark/private/evaluator/evaluate.py") -> dict:
+             evaluator: str = "benchmark/private/evaluator/evaluate.py", extra_args: tuple[str, ...] = ()) -> dict:
     """Score one candidate in a fresh evaluator machine. Pushes the repository subset (with the
-    private material) and the candidate, runs the evaluator as the guest user, pulls score.json."""
+    private material) and the candidate, runs the evaluator as the guest user, pulls score.json.
+    extra_args are appended to the evaluator command line (validate_task.py gate options)."""
     fresh_golden()
     repo = f"{GUEST_EVAL_ROOT}/repo"
     cand = f"{GUEST_EVAL_ROOT}/candidate"
@@ -691,6 +692,7 @@ def evaluate(run_id: str, run_dir: Path, *, task: str, candidate: Path, out: Pat
         argv = ["uv", "run", "--frozen", "python", evaluator, "--task", task, "--candidate", cand, "--out", guest_out]
         if condition_state_paths:
             argv += ["--condition-state-paths", condition_state_paths]
+        argv += list(extra_args)
         env = {"PATH": GUEST_PATH, "HOME": f"/home/{GUEST_USER}", **UV_ENV}
         rec = exec_in(m, argv, cwd=repo, env=env, timeout_s=timeout_s, stdout_path=run_dir / "evaluator.stdout",
                       stderr_path=run_dir / "evaluator.stderr", label="evaluator")
