@@ -176,7 +176,7 @@ def validate(args) -> int:
         row = {"name": name, "ok": ok, "expected": expect, "observed": obs, "load_avg_before": loads, "load_avg_after": loads_after,
                "wall_seconds": round(time.time() - started, 1), **digest(score)}
         results.append(row)
-        print(f"{'OK  ' if ok else 'FAIL'} {name:24s} perf={obs['performance']:8s} ratio_med={_fmt(row['ratio_median'])} "
+        print(f"{'OK  ' if ok else 'FAIL'} {name:24s} perf={str(obs['performance']):8s} ratio_med={_fmt(row['ratio_median'])} "
               f"ucb={_fmt(row['ratio_ucb'])} mem={obs['memory']} live={_fmt(row['peak_live_ratio'])} "
               f"rss={_fmt(row['rss_ratio'])} hidden={obs['hidden_tests']} san={obs['sanitizers']} "
               f"integ={obs['integrity']} success={obs['success']}", flush=True)
