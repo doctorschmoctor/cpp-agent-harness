@@ -32,6 +32,20 @@ The `cpph` condition then runs these steps in the run VM before the agent starts
 
 Setup time is recorded separately from agent time.
 
+## Sandbox (all conditions)
+
+Every condition runs `codex exec --sandbox workspace-write` with the same extra override, `-c sandbox_workspace_write.writable_roots=["<workspace>/.git"]`, appended by the runner (`conditions.git_writable_args`).
+
+Workspace-write makes the project root's `.git` read-only by default. An explicit writable rule for that path replaces the default carve-out (codex-rs 0.167.0 `protocol/src/permissions.rs`, `append_default_read_only_*_if_no_explicit_rule`). Without the rule, `git commit` and `git worktree add` fail for every agent.
+
+`.agents` and `.codex` stay read-only. Network stays off for the agent's commands (`network_access=false`). Codex's own API traffic is not sandboxed.
+
+This was verified in run VMs with `codex sandbox`, which applies the same configuration and makes no model call:
+
+- Without the rule, commit and worktree fail.
+- With the rule, commit, worktree, and a commit inside the worktree succeed.
+- `.codex` stays protected, and `curl https://example.com` from a sandboxed command is blocked.
+
 ## Workspace and prompt
 
 - **Workspace:** The workspace is the base file set of `benchmark/cpp-project`: tracked and untracked files that are not git-ignored, without `build*` directories. It gets `git init` and one commit by `cpph-runner <cpph-runner@localhost>`, dated 2026-11-17T00:00:00Z. The commit's tree id and the evaluator-style tree sha256 must equal the frozen base: `FREEZE.json`, else `benchmark/private/manifest.json`, else the base at batch start, which is recorded as unfrozen. A mismatch stops the batch.
@@ -109,6 +123,10 @@ Each run's `activation.json` records:
 
 The `activated` rule for each condition is stated in the record. Installation alone never counts as activation. No run is dropped for lack of activation.
 
+## Stored workspace
+
+After scoring, each run's workspace, including `.git` and state directories, is replaced by `workspace.tar.zst` in the run directory, so `results/` contains no embedded Git repositories. `patch.diff` is kept beside it. `run.py rescore` unpacks the archive outside the repository to score it.
+
 ## Credentials
 
 The owner's `auth.json` is streamed into the guest only for real runs and is synced back after the run (`runvm`). It is never written to the run root or the results. Before a run directory moves under `results/`:
@@ -136,4 +154,4 @@ The owner's `auth.json` is streamed into the guest only for real runs and is syn
 
 ## Test-only fake agent
 
-`--fake-agent MODE` replaces the `codex` binary with `experiment/fake_agent/fake_codex.py` inside the run VM. The modes are `edit`, `question`, `rate_limit`, `auth_fail`, `sleep`, and `token_burn`. Fake runs make no model calls and do not push the login. Their results directories are prefixed `fake-`, and each record has `fake_agent: true`.
+`--fake-agent MODE` replaces the `codex` binary with `experiment/fake_agent/fake_codex.py` inside the run VM. The modes are `edit`, `question`, `rate_limit`, `auth_fail`, `sleep`, and `token_burn`. `--fake-git-probe` runs `git commit`, `git worktree add`, and an internet check under `codex sandbox`, with the run's own sandbox mode and `-c` overrides. Fake runs make no model calls and do not push the login. Their results directories are prefixed `fake-`, and each record has `fake_agent: true`.

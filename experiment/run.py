@@ -20,6 +20,7 @@ import argparse
 import json
 import random
 import re
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -108,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--fake-agent", choices=FAKE_MODES, help="TEST ONLY: fake codex, no model calls")
             p.add_argument("--fake-subagent", action="store_true", help="TEST ONLY: fake agent spawns a subagent")
             p.add_argument("--fake-sleep-s", type=float, default=None)
+            p.add_argument("--fake-git-probe", action="store_true",
+                           help="TEST ONLY: fake agent runs git commit/worktree and an internet check under codex sandbox")
         limit_opts(p)
 
     def limit_opts(p):
@@ -162,7 +165,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"rescoring {rec['attempt_id']}")
                 run_dir = config.REPO_ROOT / rec["run_dir"]
                 rec.pop("score_skipped", None)
-                execute.score_attempt(rec, run_dir, s, [])
+                scratch = config.RUNS_ROOT / f"{rec['run_id']}.rescore"
+                cand = execute.extract_workspace(run_dir, scratch)
+                try:
+                    execute.score_attempt(rec, run_dir, cand, s, [])
+                finally:
+                    shutil.rmtree(scratch, ignore_errors=True)
                 execute.finalize(rec)
                 (run_dir / "record.json").write_text(json.dumps(rec, indent=2) + "\n")
         batch.write_runs_jsonl()
@@ -201,7 +209,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{a.cmd}: task {t} has no benchmark/tasks/{t}/task.json yet", file=sys.stderr)
             return 2
     if fake:
-        s.fake_scenario = {"mode": fake, "subagent": a.fake_subagent, "edit_path": fake_edit_path(tasks[0])}
+        s.fake_scenario = {"mode": fake, "subagent": a.fake_subagent, "edit_path": fake_edit_path(tasks[0]),
+                           "git_probe": a.fake_git_probe}
         if a.fake_sleep_s is not None:
             s.fake_scenario["sleep_s"] = a.fake_sleep_s
         if len(tasks) > 1:

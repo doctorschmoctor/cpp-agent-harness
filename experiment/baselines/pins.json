@@ -64,7 +64,9 @@
         "--color",
         "never",
         "-C",
-        "{workspace}"
+        "{workspace}",
+        "-c",
+        "sandbox_workspace_write.writable_roots=[\"{workspace}/.git\"]"
       ],
       "pending_runner_items": [
         "read-deny permissions profile for the repository, baseline-cache, results and the user's real ~/.codex ~/.claude ~/.agents (see HOST.md); verify with `codex sandbox` before pilot",

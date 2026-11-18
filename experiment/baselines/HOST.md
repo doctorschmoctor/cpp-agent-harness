@@ -39,8 +39,11 @@ env -i PATH=/opt/homebrew/bin:/usr/bin:/bin HOME=<run>/home CODEX_HOME=<run>/cod
     --sandbox workspace-write -c sandbox_workspace_write.network_access=false -c web_search="disabled" \
     -c skills.bundled.enabled=false --disable memories --disable apps --disable plugins \
     --disable remote_plugin --disable plugin_discovery_prefetch --ignore-rules --color never \
-    -C <workspace> "<prefix><identical task prompt>"
+    -C <workspace> -c 'sandbox_workspace_write.writable_roots=["<workspace>/.git"]' \
+    "<prefix><identical task prompt>"
 ```
+
+The `.git` override applies to every condition. By default, workspace-write makes `<workspace>/.git` read-only, which would break any git-based workflow (commits, worktrees). Codex 0.167.0 lifts that protection for an explicitly writable path (`protocol/src/permissions.rs`). Verified in a run VM with `codex sandbox`: `git commit` and `git worktree add` work, while writes to `.codex` and non-OpenAI network access from agent commands stay blocked.
 
 The exact argv is in `pins.json` (`hosts.codex.argv`), and `install.py` writes it into `<run>/condition.json`.
 
@@ -115,9 +118,7 @@ Runner rule: classify a run as an **infrastructure failure** (eligible for the p
 
 ## Sandbox and private evaluator material
 
-- Codex `workspace-write` on macOS (Seatbelt) allows **reading the whole disk**: `:root` is readable in both `read-only` and `workspace-write`. Writes are limited to the workspace, `/tmp`, and `$TMPDIR`. Network is off by default and stays off here; `.git`, `.agents`, and `.codex` inside the workspace are read-only. **So `workspace-write` does not hide `benchmark/private/`, `benchmark/reference/`, `results/`, the baseline cache, or the user's real `~/.codex`/`~/.claude`/`~/.agents`.**
-- Codex 0.167 supports deny-read rules through permissions profiles: `[permissions.<id>] filesystem` entries with `read`/`write`/`deny` and globs, selected with `default_permissions`, compiled to Seatbelt `(deny file-read* …)` (`config/src/permissions_toml.rs`, `sandboxing/src/seatbelt.rs:624-661`). Recommendation for the runner workstream: define one profile that extends workspace-write and denies reads of `/Users/radoncic/Desktop/class/cs541/project/`, `~/.codex`, `~/.claude`, `~/.agents`, and `~/.claude.json`. Run workspaces under `/private/tmp/cpph-runs/`. Then **verify with `codex sandbox`** (no model call): try to `cat` a private file and a file in the real `~/.codex`. Until that is verified, separation is by convention only, which the plan says to disclose.
-- Claude Code under `bypassPermissions` has no OS sandbox at all. Its own sandbox settings were not evaluated. That is another reason to prefer Codex.
+Superseded by the per-run VM decision (see the decision log in `PROJECT_PLAN.md` and `experiment/vm/README.md`). Every run executes in a fresh isolated OrbStack VM that contains only the workspace and the condition's own files. Evaluator-private material, the repository, the baseline cache, and the owner's real `~/.codex`, `~/.claude`, and `~/.agents` never enter run VMs, so no deny-read rules are needed. Inside the VM, Codex keeps `--sandbox workspace-write` with the `.git` override above.
 
 ## Verifying activation from the trace
 

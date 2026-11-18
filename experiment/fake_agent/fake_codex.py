@@ -48,6 +48,7 @@ def now_iso():
 class Args:
     def __init__(self, argv):
         self.model, self.overrides, self.cwd = None, {}, os.getcwd()
+        self.raw_overrides, self.sandbox = [], None
         self.resume_id, self.prompt, self.json = None, None, False
         pos, i = [], 0
         while i < len(argv):
@@ -56,7 +57,10 @@ class Args:
                 v = argv[i + 1]
                 if a in ("-m", "--model"):
                     self.model = v
+                elif a in ("-s", "--sandbox"):
+                    self.sandbox = v
                 elif a in ("-c", "--config"):
+                    self.raw_overrides.append(v)
                     k, _, val = v.partition("=")
                     self.overrides[k] = val.strip('"')
                 elif a in ("-C", "--cd"):
@@ -302,6 +306,28 @@ class Agent:
                                                   "input": "*** Begin Patch\n*** Update File: %s\n*** End Patch" % rel})
         self.item({"type": "file_change", "changes": [{"path": path, "kind": "update"}], "status": "completed"}, started=False)
 
+    def git_probe(self):
+        """Run git commit / worktree and an internet check under the real Codex sandbox, with the
+        sandbox mode and every -c override this run received: the policy codex exec would apply
+        to the agent's commands. Commits only the fake edit; the worktree lives outside the
+        workspace and is removed again."""
+        argv = ["codex", "sandbox", "-c", 'sandbox_mode="%s"' % (self.a.sandbox or "workspace-write")]
+        for o in self.a.raw_overrides:
+            argv += ["-c", o]
+        rel = self.s["edit_path"]
+        wt = os.path.join(os.environ.get("TMPDIR", "/tmp"), "probe-wt")
+        script = ("git add -- %s && git commit -q -m 'fake: probe commit' && echo GIT_COMMIT_OK || echo GIT_COMMIT_FAIL; "
+                  "git worktree add -q %s -b probe-wt && echo GIT_WORKTREE_OK || echo GIT_WORKTREE_FAIL; "
+                  "git worktree remove --force %s >/dev/null 2>&1; git branch -q -D probe-wt >/dev/null 2>&1; "
+                  "curl -s -m 8 -o /dev/null https://example.com && echo INTERNET_OPEN || echo INTERNET_BLOCKED"
+                  % (rel, wt, wt))
+        proc = subprocess.run(argv + ["--", "bash", "-c", script], cwd=self.a.cwd, capture_output=True, text=True,
+                              timeout=300, env=dict(os.environ))
+        out = proc.stdout + proc.stderr[-2000:]
+        self.item({"type": "command_execution", "command": "codex sandbox ... git_probe", "aggregated_output": out,
+                   "exit_code": proc.returncode, "status": "completed" if proc.returncode == 0 else "failed"})
+        return out
+
     def finish(self, text):
         self.main.message("assistant", text)
         self.item({"type": "agent_message", "text": text}, started=False)
@@ -369,7 +395,10 @@ class Agent:
             self.main.response()
         self.edit()
         self.main.response()
-        self.finish("Done. I made a small change in %s; behavior is unchanged." % self.s["edit_path"])
+        probe = ""
+        if self.s.get("git_probe"):
+            probe = " Probe: " + " ".join(w for w in self.git_probe().split() if w.startswith(("GIT_", "INTERNET_")))
+        self.finish("Done. I made a small change in %s; behavior is unchanged.%s" % (self.s["edit_path"], probe))
 
 
 def main():

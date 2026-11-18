@@ -4,7 +4,8 @@ Per attempt (results/<batch>/runs/<attempt_id>/):
   prompt.txt, condition.json, base.json        inputs
   agent.stdout/.stderr [agent.resume.*]        the --json stream(s) and stderr
   codex-home/sessions/                         every thread's rollout
-  workspace/                                   the checkout at agent termination (no build dirs)
+  workspace.tar.zst                            the checkout at agent termination (with .git and state
+                                               dirs, no build dirs); unpacked only for scoring
   patch.diff                                   git diff from the frozen base (state paths excluded)
   usage.json, activation.json, token_watch.jsonl, setup-*.{stdout,stderr} (cpph)
   vm.json                                      agent VM lifecycle and exec timings (runvm)
@@ -17,11 +18,13 @@ secret-scanned and redacted before it is moved under results/.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
 import shutil
 import subprocess
+import tarfile
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -371,7 +374,7 @@ def run_attempt(batch: "Batch", slot: schedule.Slot, attempt_no: int, settings: 
     rec["run_dir"] = str(run_dir.relative_to(config.REPO_ROOT))
 
     if cls["category"] != classify.INFRA and changed and not settings.skip_eval:
-        score_attempt(rec, run_dir, settings, events)
+        score_attempt(rec, run_dir, run_dir / "workspace", settings, events)
     elif cls["category"] != classify.INFRA and changed:
         rec["score"] = None
         rec["score_skipped"] = "skip_eval"
@@ -379,11 +382,50 @@ def run_attempt(batch: "Batch", slot: schedule.Slot, attempt_no: int, settings: 
         rec["score"] = None
         rec["score_skipped"] = "infrastructure failure" if cls["category"] == classify.INFRA else "no change"
     finalize(rec)
+    if has_ws:
+        rec["workspace_archive"] = archive_workspace(run_dir)
     (run_dir / "record.json").write_text(json.dumps(rec, indent=2) + "\n")
     return rec
 
 
-def score_attempt(rec: dict, run_dir: Path, settings: Settings, events: list) -> None:
+WORKSPACE_ARCHIVE = "workspace.tar.zst"
+
+
+def archive_workspace(run_dir: Path) -> dict:
+    """Replace run_dir/workspace (with its .git and state dirs) by workspace.tar.zst, so results/
+    holds no embedded Git repositories. patch.diff stays alongside."""
+    ws = run_dir / "workspace"
+    out = run_dir / WORKSPACE_ARCHIVE
+    tmp = out.with_suffix(".zst.tmp")
+    count = 0
+    with tarfile.open(tmp, "w:zst", format=tarfile.PAX_FORMAT) as tar:
+        for p in sorted(ws.rglob("*")):
+            info = tar.gettarinfo(str(p), arcname=str(Path("workspace") / p.relative_to(ws)))
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            if info.isfile():
+                with open(p, "rb") as f:
+                    tar.addfile(info, f)
+                count += 1
+            elif info.isdir() or info.issym():
+                tar.addfile(info)
+    os.replace(tmp, out)
+    shutil.rmtree(ws)
+    return {"path": WORKSPACE_ARCHIVE, "files": count, "bytes": out.stat().st_size,
+            "sha256": hashlib.sha256(out.read_bytes()).hexdigest()}
+
+
+def extract_workspace(run_dir: Path, dest: Path) -> Path:
+    """Unpack workspace.tar.zst into dest (outside the repository) and return the workspace path."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    with tarfile.open(run_dir / WORKSPACE_ARCHIVE, "r:zst") as tar:
+        tar.extractall(dest, filter="data")
+    return dest / "workspace"
+
+
+def score_attempt(rec: dict, run_dir: Path, candidate: Path, settings: Settings, events: list) -> None:
     rv = config.runvm()
     out = run_dir / "score.json"
     rec["timestamps"]["eval_start"] = now()
@@ -392,7 +434,7 @@ def score_attempt(rec: dict, run_dir: Path, settings: Settings, events: list) ->
         shutil.rmtree(eval_dir)
     try:
         meta = _with_vm_retry(lambda: rv.evaluate(
-            rec["run_id"], eval_dir, task=rec["task"], candidate=run_dir / "workspace", out=out,
+            rec["run_id"], eval_dir, task=rec["task"], candidate=candidate, out=out,
             timeout_s=settings.eval_timeout_s, condition_state_paths=",".join(rec["state_paths"]) or None,
             cpus=settings.cpus, memory_mib=settings.memory_mib), events, settings)
         ev = next((e for e in meta.get("execs", []) if e.get("label") == "evaluator"), {})

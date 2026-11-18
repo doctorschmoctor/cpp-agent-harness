@@ -33,6 +33,17 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def git_writable_args(workspace: Path) -> list[str]:
+    """Same for every condition: keep workspace-write, but make <workspace>/.git writable.
+
+    workspace-write makes the project root's .git read-only by default; an explicit writable
+    rule for that path replaces the default carve-out (codex-rs protocol/src/permissions.rs,
+    append_default_read_only_*_if_no_explicit_rule). Without it, git commit and git worktree
+    fail for every agent. .agents, .codex and network stay as they were.
+    """
+    return ["-c", f"sandbox_workspace_write.writable_roots=[{json.dumps(str(workspace / '.git'))}]"]
+
+
 def mcp_config_toml(cpph_bin: Path, workspace: Path) -> str:
     # default_tools_approval_mode = "approve": cpph's tools carry no MCP annotations, and under
     # Codex's default ("auto") an unannotated tool needs approval, which `codex exec`
@@ -54,7 +65,7 @@ def materialize(condition: str, run_root: Path, workspace: Path) -> dict:
     base = "none" if condition == "cpph" else condition
     rec = inst.materialize(base, config.HOST, run_root, inst.DEFAULT_CACHE, None, True)
     rec["condition"] = condition
-    rec["argv"] = [a.replace("{workspace}", str(workspace)) for a in rec["argv"]]
+    rec["argv"] = [a.replace("{workspace}", str(workspace)) for a in rec["argv"]] + git_writable_args(workspace)
     rec["workspace"] = str(workspace)
     if condition == "cpph":
         _add_cpph(rec, run_root, workspace)
