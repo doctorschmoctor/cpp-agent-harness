@@ -1,0 +1,60 @@
+{
+  "task": "T01",
+  "op": "parse",
+  "perf": {
+    "kind": "csv",
+    "seed": 9152026117,
+    "spec": {
+      "events": 800000,
+      "keys": 20000,
+      "skew": 1.3,
+      "key_styles": {
+        "short": 4,
+        "medium": 3,
+        "long": 2,
+        "utf8": 1
+      },
+      "value_styles": {
+        "fixed": 4,
+        "sci": 2,
+        "int": 1,
+        "repr": 3
+      },
+      "comment_rate": 0.002,
+      "blank_rate": 0.001,
+      "header": true,
+      "crlf": false
+    },
+    "params": {}
+  },
+  "hidden_tests": {
+    "seed": 4119382023
+  },
+  "memory": {
+    "kind": "csv",
+    "seed": 7302026117,
+    "spec": {
+      "events": 60000,
+      "keys": 3000,
+      "skew": 1.3,
+      "key_styles": {
+        "short": 4,
+        "medium": 3,
+        "long": 2,
+        "utf8": 1
+      },
+      "value_styles": {
+        "fixed": 4,
+        "sci": 2,
+        "int": 1,
+        "repr": 3
+      },
+      "comment_rate": 0.002,
+      "blank_rate": 0.001,
+      "header": true,
+      "crlf": false
+    },
+    "params": {}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS). memory: reduced held-out workload for valgrind massif."
+}

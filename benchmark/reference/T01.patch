@@ -1,0 +1,296 @@
+diff --git a/src/parse/csv_parser.cpp b/src/parse/csv_parser.cpp
+index f7f1b30..88cfd58 100644
+--- a/src/parse/csv_parser.cpp
++++ b/src/parse/csv_parser.cpp
+@@ -1,6 +1,7 @@
+ #include "streambench/parse.hpp"
+ 
+-#include <sstream>
++#include <algorithm>
++#include <array>
+ 
+ #include "parse/fields.hpp"
+ 
+@@ -13,38 +14,53 @@ namespace {
+ 
+ constexpr std::size_t kFieldCount = 5;
+ 
+-Event parse_record(const std::string& line, std::size_t line_no) {
+-    std::vector<std::string> fields = detail::split_fields(line);
+-    if (fields.size() != kFieldCount) {
+-        throw ParseError(line_no, "expected 5 fields, found " + std::to_string(fields.size()));
++Event parse_record(std::string_view line, std::size_t line_no) {
++    std::array<std::string_view, kFieldCount> fields;
++    std::size_t count = 0;
++    std::size_t start = 0;
++    while (true) {
++        std::size_t comma = line.find(',', start);
++        std::string_view field =
++            line.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start);
++        if (count < kFieldCount) {
++            fields[count] = field;
++        }
++        ++count;
++        if (comma == std::string_view::npos) {
++            break;
++        }
++        start = comma + 1;
++    }
++    if (count != kFieldCount) {
++        throw ParseError(line_no, "expected 5 fields, found " + std::to_string(count));
+     }
+ 
+     Event event;
+     auto timestamp = detail::to_int64(fields[0]);
+     if (!timestamp) {
+-        throw ParseError(line_no, "invalid timestamp '" + fields[0] + "'");
++        throw ParseError(line_no, "invalid timestamp '" + std::string(fields[0]) + "'");
+     }
+     event.timestamp = *timestamp;
+ 
+     if (fields[1].empty()) {
+         throw ParseError(line_no, "empty key");
+     }
+-    event.key = fields[1];
++    event.key.assign(fields[1]);
+ 
+     if (fields[2].empty()) {
+         throw ParseError(line_no, "empty category");
+     }
+-    event.category = fields[2];
++    event.category.assign(fields[2]);
+ 
+     auto value = detail::to_double(fields[3]);
+     if (!value) {
+-        throw ParseError(line_no, "invalid value '" + fields[3] + "'");
++        throw ParseError(line_no, "invalid value '" + std::string(fields[3]) + "'");
+     }
+     event.value = *value;
+ 
+     auto flags = detail::to_uint32(fields[4]);
+     if (!flags) {
+-        throw ParseError(line_no, "invalid flags '" + fields[4] + "'");
++        throw ParseError(line_no, "invalid flags '" + std::string(fields[4]) + "'");
+     }
+     event.flags = *flags;
+     return event;
+@@ -54,17 +70,22 @@ Event parse_record(const std::string& line, std::size_t line_no) {
+ 
+ std::vector<Event> parse_events(std::string_view text) {
+     std::vector<Event> events;
+-    std::istringstream input{std::string(text)};
+-    std::string line;
++    events.reserve(static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')) + 1);
++
+     std::size_t line_no = 0;
+     bool first_record = true;
+-
+-    while (std::getline(input, line)) {
++    std::size_t pos = 0;
++    while (pos < text.size()) {
++        std::size_t newline = text.find('\n', pos);
++        std::size_t end = newline == std::string_view::npos ? text.size() : newline;
++        std::string_view line = text.substr(pos, end - pos);
++        pos = end + 1;
+         ++line_no;
++
+         if (!line.empty() && line.back() == '\r') {
+-            line.pop_back();
++            line.remove_suffix(1);
+         }
+-        if (line.empty() || line[0] == '#') {
++        if (line.empty() || line.front() == '#') {
+             continue;
+         }
+         if (first_record) {
+diff --git a/src/parse/fields.cpp b/src/parse/fields.cpp
+index 6df02a3..9a78612 100644
+--- a/src/parse/fields.cpp
++++ b/src/parse/fields.cpp
+@@ -1,107 +1,87 @@
+ #include "parse/fields.hpp"
+ 
+-#include <cctype>
++#include <charconv>
+ #include <cmath>
+ #include <cstdlib>
+-#include <limits>
+-#include <stdexcept>
++#include <string>
++#include <system_error>
+ 
+ namespace streambench::detail {
+ 
+ namespace {
+ 
+-bool all_digits(const std::string& text, std::size_t from) {
+-    if (from >= text.size()) {
+-        return false;
+-    }
+-    for (std::size_t i = from; i < text.size(); ++i) {
+-        if (!std::isdigit(static_cast<unsigned char>(text[i]))) {
+-            return false;
+-        }
+-    }
+-    return true;
+-}
++bool is_digit(char c) { return c >= '0' && c <= '9'; }
+ 
+-bool is_decimal_number(const std::string& text) {
++bool is_decimal_number(std::string_view text) {
+     std::size_t i = 0;
+-    if (i < text.size() && text[i] == '-') {
++    const std::size_t n = text.size();
++    if (i < n && text[i] == '-') {
+         ++i;
+     }
+-    std::size_t int_digits = 0;
+-    while (i < text.size() && std::isdigit(static_cast<unsigned char>(text[i]))) {
++    std::size_t int_start = i;
++    while (i < n && is_digit(text[i])) {
+         ++i;
+-        ++int_digits;
+     }
+-    std::size_t frac_digits = 0;
+-    if (i < text.size() && text[i] == '.') {
++    bool has_int = i > int_start;
++    bool has_frac = false;
++    if (i < n && text[i] == '.') {
+         ++i;
+-        while (i < text.size() && std::isdigit(static_cast<unsigned char>(text[i]))) {
++        std::size_t frac_start = i;
++        while (i < n && is_digit(text[i])) {
+             ++i;
+-            ++frac_digits;
+         }
++        has_frac = i > frac_start;
+     }
+-    if (int_digits == 0 && frac_digits == 0) {
++    if (!has_int && !has_frac) {
+         return false;
+     }
+-    if (i < text.size() && (text[i] == 'e' || text[i] == 'E')) {
++    if (i < n && (text[i] == 'e' || text[i] == 'E')) {
+         ++i;
+-        if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
++        if (i < n && (text[i] == '+' || text[i] == '-')) {
+             ++i;
+         }
+-        return all_digits(text, i);
+-    }
+-    return i == text.size();
+-}
+-
+-}  // namespace
+-
+-std::vector<std::string> split_fields(const std::string& line) {
+-    std::vector<std::string> fields;
+-    std::size_t start = 0;
+-    while (true) {
+-        std::size_t comma = line.find(',', start);
+-        if (comma == std::string::npos) {
+-            fields.push_back(line.substr(start));
+-            break;
++        std::size_t exp_start = i;
++        while (i < n && is_digit(text[i])) {
++            ++i;
+         }
+-        fields.push_back(line.substr(start, comma - start));
+-        start = comma + 1;
++        return i > exp_start && i == n;
+     }
+-    return fields;
++    return i == n;
+ }
+ 
+-std::optional<std::int64_t> to_int64(const std::string& text) {
+-    std::size_t first_digit = (!text.empty() && text[0] == '-') ? 1 : 0;
+-    if (!all_digits(text, first_digit)) {
+-        return std::nullopt;
+-    }
+-    try {
+-        return static_cast<std::int64_t>(std::stoll(text));
+-    } catch (const std::out_of_range&) {
++template <typename T>
++std::optional<T> to_integer(std::string_view text) {
++    T value{};
++    const char* first = text.data();
++    const char* last = first + text.size();
++    auto [ptr, ec] = std::from_chars(first, last, value);
++    if (ec != std::errc() || ptr != last) {
+         return std::nullopt;
+     }
++    return value;
+ }
+ 
+-std::optional<std::uint32_t> to_uint32(const std::string& text) {
+-    if (!all_digits(text, 0)) {
+-        return std::nullopt;
+-    }
+-    try {
+-        unsigned long long value = std::stoull(text);
+-        if (value > std::numeric_limits<std::uint32_t>::max()) {
+-            return std::nullopt;
+-        }
+-        return static_cast<std::uint32_t>(value);
+-    } catch (const std::out_of_range&) {
+-        return std::nullopt;
+-    }
+-}
++}  // namespace
+ 
+-std::optional<double> to_double(const std::string& text) {
++std::optional<std::int64_t> to_int64(std::string_view text) { return to_integer<std::int64_t>(text); }
++
++std::optional<std::uint32_t> to_uint32(std::string_view text) { return to_integer<std::uint32_t>(text); }
++
++std::optional<double> to_double(std::string_view text) {
+     if (!is_decimal_number(text)) {
+         return std::nullopt;
+     }
+-    double value = std::strtod(text.c_str(), nullptr);
++    double value = 0.0;
++    const char* first = text.data();
++    const char* last = first + text.size();
++    auto [ptr, ec] = std::from_chars(first, last, value, std::chars_format::general);
++    if (ec == std::errc() && ptr == last) {
++        return value;
++    }
++    // Out-of-range results (overflow, or underflow to zero) are rare; strtod
++    // gives the correctly rounded value for both and lets us reject overflow.
++    std::string copy(text);
++    value = std::strtod(copy.c_str(), nullptr);
+     if (std::isinf(value)) {
+         return std::nullopt;
+     }
+diff --git a/src/parse/fields.hpp b/src/parse/fields.hpp
+index 79ab7cb..7be797a 100644
+--- a/src/parse/fields.hpp
++++ b/src/parse/fields.hpp
+@@ -2,22 +2,18 @@
+ 
+ #include <cstdint>
+ #include <optional>
+-#include <string>
+-#include <vector>
++#include <string_view>
+ 
+ namespace streambench::detail {
+ 
+-// Splits a line at every comma. "a,,b," yields {"a", "", "b", ""}.
+-std::vector<std::string> split_fields(const std::string& line);
+-
+ // Decimal integer conversions; std::nullopt when the text is not a valid
+ // number in range.
+-std::optional<std::int64_t> to_int64(const std::string& text);
+-std::optional<std::uint32_t> to_uint32(const std::string& text);
++std::optional<std::int64_t> to_int64(std::string_view text);
++std::optional<std::uint32_t> to_uint32(std::string_view text);
+ 
+ // Decimal floating-point conversion: [-]digits[.digits][(e|E)[+|-]digits],
+ // where the integer or the fraction digits may be empty but not both.
+ // std::nullopt when the text is malformed or the value overflows.
+-std::optional<double> to_double(const std::string& text);
++std::optional<double> to_double(std::string_view text);
+ 
+ }  // namespace streambench::detail

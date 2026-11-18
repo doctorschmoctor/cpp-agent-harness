@@ -1,0 +1,15 @@
+{
+  "id": "T01",
+  "title": "Speed up event CSV parsing",
+  "split": "dev",
+  "statement": "statement.md",
+  "allowed_paths": ["src/parse/**", "include/streambench/parse.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 5000 --seed 7 --decimals -1 --key-style mixed --output build/parse-workload.csv",
+  "public_bench": "./build/bench/streambench_bench --op parse --input build/parse-workload.csv",
+  "public_memprobe": "./build/bench/streambench_memprobe --op parse --input build/parse-workload.csv --warmup 0 --reps 1",
+  "operation": "streambench::parse_events(std::string_view) on a document already in memory",
+  "workload": "Held-out CSV of about 800,000 lines (private generator, seed in benchmark/private): header, a few comment and blank lines, keys of mixed length (short ids, dotted names, path-like names over 30 bytes, some UTF-8), values in fixed, scientific, integer, and shortest round-trip notation.",
+  "objective": "Median wall time of one parse_events call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}
