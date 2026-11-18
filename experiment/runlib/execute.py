@@ -481,6 +481,12 @@ def summarize_score(path: Path) -> dict:
         "performance": perf.get("status"), "ratio_median": perf.get("ratio_median"), "ratio_ucb": perf.get("ratio_ucb"),
         "ratio_threshold": perf.get("ratio_threshold"),
         "memory": mem.get("status"),
+        # Secondary outcome (PROTOCOL.md "Memory reduction"): candidate/base ratios, not gated here.
+        "memory_ratios": {"peak_live": mem.get("peak_live_ratio"), "peak_rss": mem.get("ratio_median"),
+                          "alloc_count": mem.get("alloc_count_ratio"), "alloc_bytes": mem.get("alloc_bytes_ratio"),
+                          "massif_heap": (mem.get("massif") or {}).get("heap_ratio"),
+                          "massif_pages": (mem.get("massif") or {}).get("pages_ratio"),
+                          "tracker_stable": mem.get("stable")},
         "evaluator_seconds": s.get("evaluator_seconds"), "evaluator_version": s.get("evaluator_version"),
         "candidate_tree_sha256": s.get("candidate_tree_sha256"), "base_tree_sha256": s.get("base_tree_sha256"),
     }

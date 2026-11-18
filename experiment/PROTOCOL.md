@@ -110,6 +110,14 @@ The classes are checked in the order of this table, and the first that applies i
 
 Each attempt gets one of these outcomes: `success`, `wrong_change`, `no_change`, `timeout`, `token_limit`, `agent_error`, `unscored` (an evaluator error, rerun with `run.py rescore`), or `infra_<kind>`. `primary_success` is true only for `success`, and null for infrastructure failures and `unscored` attempts.
 
+## Memory reduction (secondary outcome)
+
+Memory is gated only against growth (the evaluator's memory guards are part of primary success). Reductions are a predeclared **secondary** outcome, reported per condition and per task and never part of primary success:
+
+- **Measure:** the allocation tracker's peak live heap during the call on the held-out memory workload, candidate/base (`score.memory_ratios.peak_live`). It is deterministic. Peak RSS, allocation count, allocation bytes, and massif ratios are reported alongside it.
+- **Memory reduction:** a run whose peak live heap ratio is at most **0.80**.
+- **Reported:** among all scored runs and among successful runs, the median ratio and the share with a memory reduction, per condition, with per-task values. Tasks whose original code wastes memory (T02, T04, T08, T10 in the final set) are also reported separately. Runs without a valid memory measurement (build or run failure) are counted as missing, not as 1.0.
+
 ## Token accounting
 
 - **Sources:** For every thread (main and subagents) in the run's `CODEX_HOME/sessions`, the totals are the sum of the per-response `token_usage_record.usage`, deduplicated by `response_id`. When a thread has no such records, its final `token_count.total_token_usage` is used instead. The fields are input, cached input, cache-write input, output, reasoning, and total.
