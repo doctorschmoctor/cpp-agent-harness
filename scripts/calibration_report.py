@@ -42,8 +42,10 @@ DEV_NOTE = ("Correctness, integrity, leak, caching-cheat, and memory gates as va
             "(OrbStack Ubuntu 24.04 arm64, same pinned clang/cmake/valgrind packages as the golden image), under "
             "concurrent load. Not re-run on the golden image, by owner decision (PROJECT_PLAN.md decision log, "
             "2026-11-17). The timing results at the top level of this file supersede the timing numbers here.")
-MACHINE = ("OrbStack 2.2.5 clone of cpph-golden (Ubuntu 24.04.5 arm64, clang 18.1.3, libstdc++ 13, cmake 3.28.3), "
-           "4 vCPU / 8 GiB, fresh clone per gate, one VM at a time; host Apple M6 (12 cores, 32 GB), macOS 27.0")
+MACHINE = ("shift-01: unprivileged Incus 6.0 container from the x86-64 golden image (Ubuntu 24.04.5, clang 18.1.3, "
+           "libstdc++ 13, cmake 3.28.3), guest CPUs 56-59 / 8 GiB, fresh container per gate, one scoring container "
+           "at a time; host KVM guest on Intel Xeon Gold 6254 (64 vCPUs, 122 GiB), Ubuntu 24.04.5, kernel 6.8, "
+           "shared with other users")
 
 
 def round05(x: float) -> float:

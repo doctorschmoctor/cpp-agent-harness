@@ -8,10 +8,33 @@ exist, and thresholds are never retuned after any are seen.
 ## Environment
 
 **2026-11-18: recalibration on shift-01.** The rule and operational definitions below are
-unchanged. The calibration is re-run in full (phase 1 only) on `shift-01` in Incus scoring
-containers launched from the x86-64 golden image. The exact scoring environment (CPU pinning,
-limits, warm-up) is written into this section before that run starts. The OrbStack description
-that follows is kept as the record of the stopped Mac calibration.
+unchanged. The calibration is re-run in full (phase 1 only) on `shift-01`. Scoring environment,
+fixed before the run:
+
+- Every gate candidate is scored by `runvm.evaluate` in its own fresh unprivileged Incus 6.0
+  container launched from the x86-64 golden image (sha256 in `experiment/vm/golden.image.json`),
+  pinned to guest CPUs `56-59` with 8 GiB (`experiment/vm/host/host.json`), exactly as final
+  scoring does.
+- One scoring container at a time and no agent containers: `runvm`'s exclusive lock refuses to
+  start while any run container exists. `runvm.py refresh-golden` runs first.
+- `shift-01` is a KVM guest (Intel Xeon Gold 6254, 64 vCPUs); the host controls CPU frequency
+  and the guest-to-physical CPU mapping. The machine is shared with other users' processes,
+  which this experiment does not control. Each gate records the 1-minute load average before
+  and after it.
+- The evaluator is unchanged (no added warm-up). Four unchanged T01 scores on this machine
+  (fake-agent batch, 2026-11-18, before calibration) showed no first-block slowdown (block-0
+  times within 1-4% of the other blocks' median, in both directions), block-ratio CVs of
+  1.8-4.3%, and UCBs of 1.002-1.019.
+
+Command (in tmux, about 10-11 hours):
+
+```sh
+scripts/run_batch.sh calib -- bash -c 'uv run python experiment/vm/runvm.py refresh-golden &&
+  uv run python benchmark/private/validate_task.py --all --vm --timing --fp-repeats 10'
+uv run python scripts/calibration_report.py --write-thresholds
+```
+
+The OrbStack description that follows is kept as the record of the stopped Mac calibration.
 
 Every gate candidate is scored by `runvm.evaluate` in its own fresh clone of
 `cpph-golden` (image sha256 in `experiment/vm/golden.image.json`), with 4 CPUs
