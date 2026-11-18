@@ -1,0 +1,23 @@
+{
+  "file": "/Users/radoncic/Desktop/class/cs541/project/vm-images/cpph-golden-20261118-700e4a89.tar.zst",
+  "sha256": "930ce4827954dbd34f7e4b41e3eed6e5bb8a1bff32275e87992a2b7a81115c73",
+  "bytes": 670106133,
+  "built_at": "20261118T010155Z",
+  "lock_sha256": "700e4a89cc5e97ab88b6cfa35823fe5befd40bb26672f060563e145f91419680",
+  "golden_machine": "cpph-golden",
+  "golden_machine_id": "01M7P2YDYZ44M5VM57X8924DSX",
+  "golden_machine_config": {
+    "isolated": true,
+    "forward_ssh_agent": false,
+    "isolate_network": true,
+    "default_username": "cpph",
+    "http_port": 0,
+    "https_port": 0
+  },
+  "build_log": "/Users/radoncic/Desktop/class/cs541/project/vm-images/build-20261118T010155Z.log",
+  "durations_s": {
+    "create_and_provision": 161.8,
+    "export": 2.3,
+    "import": 4.2
+  }
+}

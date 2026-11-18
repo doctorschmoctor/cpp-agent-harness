@@ -1,0 +1,13 @@
+[Unit]
+Description=cpph egress firewall (block host and private networks)
+DefaultDependencies=no
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/cpph/egress.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
