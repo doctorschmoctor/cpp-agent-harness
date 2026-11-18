@@ -22,7 +22,7 @@ The `cpph` condition adds the following to the run root:
 - `codex-home/config.toml`, which registers `[mcp_servers.cpph]` with `--root <workspace>`, `startup_timeout_sec = 60`, `tool_timeout_sec = 3600`, and `default_tools_approval_mode = "approve"`. The approval setting is required: cpph's tools carry no MCP annotations, and under the default (`auto`), `codex exec` would deny every call, because its approval policy is `never`.
 - `PATH` with `cpph-harness/harness/bin` first.
 
-The `cpph` condition then runs these steps in the run VM before the agent starts:
+The `cpph` condition then runs these steps in the run container before the agent starts:
 
 1. `uv sync --frozen --offline --no-install-project --compile-bytecode` with Python 3.15.2 from the golden image's prewarmed cache.
 2. The tree is given to root, so the agent user can read it but not write it.
@@ -39,7 +39,7 @@ Workspace-write makes the project root's `.git` read-only by default. An explici
 
 `.agents` and `.codex` stay read-only. Network stays off for the agent's commands (`network_access=false`). Codex's own API traffic is not sandboxed.
 
-This was verified in run VMs with `codex sandbox`, which applies the same configuration and makes no model call:
+This was verified in run containers (OrbStack VMs earlier, Incus containers on shift-01) with `codex sandbox`, which applies the same configuration and makes no model call:
 
 - Without the rule, commit and worktree fail.
 - With the rule, commit, worktree, and a commit inside the worktree succeed.
@@ -55,14 +55,20 @@ This was verified in run VMs with `codex sandbox`, which applies the same config
 | Setting | Value |
 |---|---|
 | Batch start | `refresh-golden` |
-| VM per run | One fresh VM, with 4 CPUs and 8 GiB |
-| Runs | Serial |
+| Container per run | One fresh Incus container from the golden image, pinned to its own 4 CPUs (`experiment/vm/host/host.json`), 8 GiB |
+| Runs | Parallel within a block: every pending slot of the block runs at once, one container each (at most 4) |
+| Scoring | After a block's agent runs (a wave) have all ended, their candidates are scored one at a time in a scoring container on CPUs no agent uses. Scoring never overlaps an agent run or other scoring (`runvm` locks). The scoring order within a wave is shuffled from the batch seed. |
 | Wall-clock limit | 3600 s by default. It covers the initial run and the resume, and is enforced in the guest by `timeout(1)` with a host backstop. |
 | Token limit | 100,000,000 `total_tokens` by default, summed over all threads. `total_tokens` is input, including cached input, plus output. |
 | Token watcher | Every 20 s, the watcher reads the rollouts' latest `token_count` totals. At the limit, it sends TERM, then KILL, to every process of the agent user. Because the watcher polls, a run can overshoot the limit by up to one polling interval. |
 | Tool-call limit | None. Tool calls are counted and reported only. |
 
-**Order.** Repeat 1 runs for all tasks before repeat 2 starts. Within a repeat, the task order is shuffled with the recorded seed. Each task is one block that runs all four conditions. The condition order in block *i* is one seeded permutation rotated by *i*, a cyclic Latin square, so each condition appears at each within-block position twice in the final batch.
+**Order.** Repeat 1 runs for all tasks before repeat 2 starts (the final batch has 1 repeat). Within a repeat, the task order is shuffled with the recorded seed. Each task is one block whose four conditions run in parallel. A slot's position (one seeded permutation rotated by the block number, a cyclic Latin square) only orders the thread starts.
+
+**Before each block.**
+
+- *Usage.* After every attempt, the newest rollout `rate_limits` snapshot is kept on the host (`codex-rate-limits.json` next to the golden image; fake runs keep their own file). If any window of the latest snapshot is above 85% used and has not reset, the batch waits until its `resets_at` plus 30 s.
+- *Login.* Four parallel copies of one ChatGPT login must not refresh during a block, because refresh tokens rotate. The runner reads only the access token's expiry and `last_refresh` from the master `auth.json`. If Codex would refresh within the wall-clock limit plus 30 min (token within 5 min of expiry, or `last_refresh` older than 8 days), the batch stops with a request to run `codex login`.
 
 **Resume once.** A run is resumed exactly once when all of the following hold:
 
@@ -78,7 +84,7 @@ The classes are checked in the order of this table, and the first that applies i
 
 | Class | Kind | Signal |
 |---|---|---|
-| infrastructure | `vm` | A VM create, push, exec, or pull error. Waiting for the host's runvm lock and the golden-image auto-refresh are not attempts. |
+| infrastructure | `vm` | A container create, push, exec, or pull error. Waiting for the host's runvm lock and the golden-image auto-refresh are not attempts. |
 | infrastructure | `auth` | The auth sync-back reports a conflict. |
 | model | `token_limit` | The token watcher stopped the run. |
 | model | `timeout` | The wall-clock limit was reached. |
@@ -90,14 +96,17 @@ The classes are checked in the order of this table, and the first that applies i
 
 - Only infrastructure failures are rerun. Each schedule slot gets at most `max_infra_reruns` = 2 reruns, so at most 3 attempts.
 - Every attempt is kept, with its own directory and its own row in `runs.jsonl`.
-- Before a rerun after a rate limit, the batch pauses until the exhausted window's `resets_at`, read from the rollout `rate_limits` snapshot, plus 30 s. When no `resets_at` was recorded, it pauses 900 s. When the wait would exceed 6 h, the batch stops.
+- Reruns are batch-level. After a wave is scored, the block's infrastructure-failed slots rerun together as the next wave.
+- If any of them hit a rate limit, the batch first pauses until the exhausted window's `resets_at`, read from the rollout `rate_limits` snapshot, plus 30 s. When no `resets_at` was recorded, it pauses 900 s. There is no upper bound on the wait.
 - After an `auth` failure, the batch stops for `codex login`. Rerunning the same command resumes the batch, and the failed slot reruns.
 - Other infrastructure failures wait 60 s before the rerun.
+- **Waits.** During any wait, `results/<batch>/RESUME` is checked every 30 s. If it exists, it is deleted and the wait ends.
+- **Notifications.** The owner is notified through ntfy when a batch starts, pauses, resumes, finishes a block, finishes, or stops. Messages carry only the batch name, state, counts, and times.
 - Model outcomes are never rerun.
 
 ## Scoring and outcomes
 
-`runvm.evaluate` scores every non-infrastructure attempt whose tree differs from the base, in a separate VM, and passes the condition's state paths. Attempts that end with `timeout` or `token_limit` are scored for diagnostics but count as failures, as plan section 6 requires. An attempt with no change is not evaluated, and its outcome is `no_change`.
+`runvm.evaluate` scores every non-infrastructure attempt whose tree differs from the base, in a separate container, and passes the condition's state paths. A batch stopped between a wave's agent runs and their scoring scores those attempts first when it resumes. Attempts that end with `timeout` or `token_limit` are scored for diagnostics but count as failures, as plan section 6 requires. An attempt with no change is not evaluated, and its outcome is `no_change`.
 
 Each attempt gets one of these outcomes: `success`, `wrong_change`, `no_change`, `timeout`, `token_limit`, `agent_error`, `unscored` (an evaluator error, rerun with `run.py rescore`), or `infra_<kind>`. `primary_success` is true only for `success`, and null for infrastructure failures and `unscored` attempts.
 
@@ -153,4 +162,4 @@ The owner's `auth.json` is streamed into the guest only for real runs and is syn
 
 ## Test-only fake agent
 
-`--fake-agent MODE` replaces the `codex` binary with `experiment/fake_agent/fake_codex.py` inside the run VM. The modes are `edit`, `question`, `rate_limit`, `auth_fail`, `sleep`, and `token_burn`. `--fake-git-probe` runs `git commit`, `git worktree add`, and an internet check under `codex sandbox`, with the run's own sandbox mode and `-c` overrides. Fake runs make no model calls and do not push the login. Their results directories are prefixed `fake-`, and each record has `fake_agent: true`.
+`--fake-agent MODE` replaces the `codex` binary with `experiment/fake_agent/fake_codex.py` inside the run container. The modes are `edit`, `question`, `rate_limit`, `auth_fail`, `sleep`, and `token_burn`. `--fake-git-probe` runs `git commit`, `git worktree add`, and an internet check under `codex sandbox`, with the run's own sandbox mode and `-c` overrides. Fake runs make no model calls and do not push the login. Their results directories are prefixed `fake-`, and each record has `fake_agent: true`.

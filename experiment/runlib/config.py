@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import threading
 from pathlib import Path
 
 EXPERIMENT = Path(__file__).resolve().parents[1]
@@ -60,7 +61,9 @@ DEFAULTS = {
     "token_poll_s": 20,
     "max_infra_reruns": 2,
     "rate_limit_default_wait_s": 900,
-    "rate_limit_max_wait_s": 6 * 3600,
+    "usage_pause_percent": 85,     # pre-block check: wait for the reset of any window above this
+    "login_margin_s": 1800,        # login must not refresh within timeout_s + this (parallel copies)
+    "resume_poll_s": 30,           # results/<batch>/RESUME is checked this often during waits
     "infra_retry_wait_s": 60,
     "resume_min_remaining_s": 120,
     "cpus": 4,
@@ -83,15 +86,24 @@ SUBJECT_MODEL = "gpt-6.1-terra"
 SUBJECT_EFFORT = "high"
 
 
+_LOAD_LOCK = threading.Lock()
+
+
 def load_module(name: str, path: Path):
-    """Import a sibling workstream's module by path without modifying it."""
-    if name in sys.modules:
-        return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    """Import a sibling workstream's module by path without modifying it. Thread-safe: parallel
+    runs must never see a module that is still executing."""
+    with _LOAD_LOCK:
+        if name in sys.modules:
+            return sys.modules[name]
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        try:
+            spec.loader.exec_module(mod)
+        except BaseException:
+            del sys.modules[name]
+            raise
+        return mod
 
 
 def runvm():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent evaluator for streambench tasks (Linux; Ubuntu 24.04 arm64 VM).
+"""Independent evaluator for streambench tasks (Linux; Ubuntu 24.04 x86-64 Incus container).
 
     uv run python benchmark/private/evaluator/evaluate.py \\
         --task T01 --candidate <dir> --out <score.json> \\
@@ -72,9 +72,10 @@ Rules (see docs/CONTRACTS.md; extensions are marked "decision"):
       process, candidate / base <= rss_ratio_limit.
    heaptrack runs once, untimed, on the candidate's Release memprobe for
    diagnosis only; score.json keeps its totals (allocation calls, temporary
-   allocations, peak heap, leaked bytes). Call-site attribution does not work
-   on this platform (heaptrack 1.5.0 on arm64 under OrbStack records no stack
-   frames), for the evaluator and for agents in every condition alike.
+   allocations, peak heap, leaked bytes). Only the totals are kept. In the
+   x86-64 golden image, heaptrack 1.5.0 also attributes allocations to call
+   sites (file and line), for agents in every condition alike; on the earlier
+   arm64 OrbStack image it recorded no stack frames.
    A candidate process that fails or whose checksum differs fails the guard.
 8. success = integrity pass and build, public tests, hidden tests,
    sanitizers, performance, and memory all "pass".
@@ -444,8 +445,7 @@ HEAPTRACK_TOTALS = {
 
 def heaptrack_totals(memprobe: Path, op: str, workload: Path, params: dict, log_dir: Path) -> dict:
     """Diagnostic only, never gated: heaptrack totals for one untimed run of the candidate's
-    Release memprobe. Call-site attribution does not work on this platform (heaptrack 1.5.0 on
-    arm64 under OrbStack records no stack frames), so only the totals are kept."""
+    Release memprobe. Only the totals are kept; call sites are not used for scoring."""
     if shutil.which("heaptrack") is None or shutil.which("heaptrack_print") is None:
         return {"status": "unsupported", "reason": "heaptrack not installed"}
     log_dir.mkdir(parents=True, exist_ok=True)

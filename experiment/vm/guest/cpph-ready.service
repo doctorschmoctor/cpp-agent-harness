@@ -1,0 +1,12 @@
+[Unit]
+Description=cpph: boot finished (tmpfiles, egress firewall, network); runvm waits for /run/cpph-ready
+After=systemd-tmpfiles-setup.service cpph-egress.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/touch /run/cpph-ready
+
+[Install]
+WantedBy=multi-user.target

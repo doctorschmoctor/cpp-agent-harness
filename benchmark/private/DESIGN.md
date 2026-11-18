@@ -132,7 +132,7 @@ Speedup estimates per opportunity are rough. "Measured" means a pilot (the T01 p
 | merge | `src/merge/*` | none |
 | validate | `src/validate/*` | none |
 
-## Evaluation layers (all tasks; Linux arm64 VM, Ubuntu 24.04)
+## Evaluation layers (all tasks; Linux x86-64 Incus container, Ubuntu 24.04)
 
 1. Correctness: public ctest; hidden tests against an independent reference (Python for T01) with repeated and permuted calls, and a heap-retention check (a case fails if more than 64 KiB stays allocated after the call and its result are gone, which catches caches kept across calls); one ASan+UBSan+LSan build (ctest plus a small hidden schedule); valgrind memcheck (`--leak-check=full`, definite and indirect leaks are errors) on the small hidden schedule.
 2. Latency: interleaved base/candidate blocks with a paired block bootstrap UCB (see the evaluator docstring).

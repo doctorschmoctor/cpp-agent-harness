@@ -84,6 +84,8 @@ install -d -m 0755 /etc/cpph
 install -m 0644 "$BUILD/egress.nft" /etc/cpph/egress.nft
 install -m 0644 "$BUILD/cpph-egress.service" /etc/systemd/system/cpph-egress.service
 systemctl enable cpph-egress.service
+install -m 0644 "$BUILD/cpph-ready.service" /etc/systemd/system/cpph-ready.service
+systemctl enable cpph-ready.service
 nft -f /etc/cpph/egress.nft
 
 log "manifest"

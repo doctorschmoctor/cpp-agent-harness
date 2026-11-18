@@ -413,11 +413,15 @@ def create(run_id: str, run_dir: Path, *, kind: str = "run", cpus: int = DEFAULT
         incus("start", name)
         deadline = time.monotonic() + 120
         while True:
-            r = guest(name, ["sh", "-c", "ip -4 -o addr show dev eth0 | grep -q inet"], check=False, timeout=30)
+            # /run/cpph-ready (guest/cpph-ready.service) is written once boot-time /tmp cleanup,
+            # the egress firewall, and the network are done; commands run before that can lose
+            # files in /tmp.
+            r = guest(name, ["sh", "-c", "test -e /run/cpph-ready && ip -4 -o addr show dev eth0 | grep -q inet"],
+                      check=False, timeout=30)
             if r.returncode == 0:
                 break
             if time.monotonic() > deadline:
-                raise VMError(f"{name} did not become ready (no IPv4 address)")
+                raise VMError(f"{name} did not become ready (no /run/cpph-ready or no IPv4 address)")
             time.sleep(0.3)
         t_start = time.monotonic()
         m.meta["machine_config"] = check_isolation(name)

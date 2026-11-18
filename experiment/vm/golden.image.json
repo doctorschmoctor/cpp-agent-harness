@@ -1,8 +1,8 @@
 {
   "file": "cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
-  "sha256": "448badae2bd8a32c170cfd96906da114dba7999f2f225a7f91485234f1b3c693",
-  "bytes": 717809033,
-  "built_at": "20261118T171444Z",
+  "sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+  "bytes": 718047347,
+  "built_at": "20261118T173841Z",
   "arch": "amd64",
   "backend": "incus",
   "base_image": {
@@ -11,11 +11,11 @@
   },
   "lock_sha256": "a35fdbb4c59ba686124d6ad66f66b2c3c1cf4a2a72316a52dbb320014da51a50",
   "golden_alias": "cpph-golden",
-  "build_log": "build-20261118T171444Z.log",
+  "build_log": "build-20261118T173841Z.log",
   "durations_s": {
-    "launch_and_provision": 198.4,
-    "publish_and_export": 37.3,
-    "import": 6.86
+    "launch_and_provision": 196.7,
+    "publish_and_export": 38.0,
+    "import": 7.9
   },
   "release": null
 }

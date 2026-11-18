@@ -1,10 +1,11 @@
 """Run order from a recorded seed.
 
 Repeat r is completed for every task before repeat r+1 starts, so a stopped batch still has
-whole repeats. Within a repeat, the task order is shuffled, and each task is one block that runs
-all conditions back to back. Condition order inside block i is one random base permutation
-rotated by i, so every condition appears in every within-block position as evenly as the
-block count allows (a cyclic Latin square).
+whole repeats. Within a repeat, the task order is shuffled, and each task is one block whose
+conditions run in parallel (decision log 2026-11-18). A slot's `position` is its launch order
+within the block: one random base permutation rotated by the block number (a cyclic Latin
+square), which only orders the thread starts. Scoring order within a block is shuffled
+separately by the runner from the batch seed.
 """
 
 from __future__ import annotations
@@ -55,3 +56,11 @@ def position_balance(slots: list[Slot]) -> dict:
     for s in slots:
         out.setdefault(s.condition, [0] * width)[s.position] += 1
     return out
+
+
+def blocks(slots: list[Slot]) -> list[list[Slot]]:
+    """Slots grouped by block, in schedule order."""
+    out: dict[int, list[Slot]] = {}
+    for s in slots:
+        out.setdefault(s.block, []).append(s)
+    return [out[b] for b in sorted(out)]
