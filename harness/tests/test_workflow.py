@@ -1,4 +1,5 @@
 import json
+import shutil
 
 import pytest
 from conftest import git, make_goal, make_ready, rejects, wt
@@ -318,3 +319,19 @@ def test_check_timeout_kills_process_tree_and_fails(h):
     step = out["evidence"]["steps"][0]
     assert not out["passed"] and step["timed_out"] and step["exit_code"] is None
     assert "PATH" in step["env"]
+
+
+def test_wrapper_commands_check_the_wrapped_program(tmp_path):
+    from cpph.commands import check_allowed
+    from cpph.model import DEFAULT_CONFIG
+    allow = DEFAULT_CONFIG["allowlist"]
+    for argv in (["valgrind", "--tool=massif", "python3", "-c", "1"],
+                 ["valgrind", "valgrind", "python3"],
+                 ["heaptrack", "-o", "build/x", "sh", "-c", "true"],
+                 ["valgrind", "--leak-check=full"]):
+        rejects("disallowed_command", check_allowed, argv, tmp_path, allow)
+    exe = tmp_path / "build" / "app"
+    exe.parent.mkdir()
+    exe.write_text("")
+    if shutil.which("heaptrack"):
+        assert check_allowed(["heaptrack", "-o", "out", "build/app"], tmp_path, allow).endswith("heaptrack")

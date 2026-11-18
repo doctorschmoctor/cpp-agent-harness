@@ -42,6 +42,10 @@ def check_allowed(argv: list[str], cwd: Path, allowlist: list[dict]) -> str:
     An allowlist entry is {"program": glob, "deny_args": [...]}. A program
     containing "/" is a path relative to cwd and must resolve inside cwd; any
     other program is looked up on PATH. Commands never run through a shell.
+
+    A "wrapper" entry (valgrind, heaptrack) runs another program: its first
+    non-option argument, skipping values of "value_options", must itself pass
+    the non-wrapper allowlist.
     """
     program = argv[0]
     is_path = "/" in program
@@ -52,6 +56,8 @@ def check_allowed(argv: list[str], cwd: Path, allowlist: list[dict]) -> str:
         denied = [a for a in argv[1:] if a in entry.get("deny_args", [])]
         if denied:
             raise HarnessError("disallowed_command", f"argument(s) {denied} are denied for {entry['program']!r}")
+        if entry.get("wrapper"):
+            _check_wrapped(argv, entry, cwd, allowlist)
         if is_path:
             if os.path.isabs(program):
                 raise HarnessError("disallowed_command", "absolute program paths are not allowed")
@@ -69,6 +75,16 @@ def check_allowed(argv: list[str], cwd: Path, allowlist: list[dict]) -> str:
         "disallowed_command",
         f"{shlex.join(argv)!r} is not on the allowlist; allowed programs: {[e['program'] for e in allowlist]}",
     )
+
+
+def _check_wrapped(argv: list[str], entry: dict, cwd: Path, allowlist: list[dict]) -> None:
+    value_options = set(entry.get("value_options", []))
+    i = 1
+    while i < len(argv) and argv[i].startswith("-"):
+        i += 2 if argv[i] in value_options else 1
+    if i >= len(argv):
+        raise HarnessError("disallowed_command", f"{entry['program']!r} needs a program to run")
+    check_allowed(argv[i:], cwd, [e for e in allowlist if not e.get("wrapper")])
 
 
 @dataclass

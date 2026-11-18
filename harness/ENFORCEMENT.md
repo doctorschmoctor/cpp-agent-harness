@@ -74,7 +74,7 @@ The snapshot of a directory is every regular file and symlink under it, except p
 
 | Rule | Where |
 |---|---|
-| Only allowlisted programs run. There is no shell, and arguments are matched against a deny list (`cmake -E`/`-P`). Relative program paths must resolve inside the working directory, and absolute paths are refused. This covers checks, `exec`, and the context tools. | `commands.check_allowed` |
+| Only allowlisted programs run. There is no shell, and arguments are matched against a deny list (`cmake -E`/`-P`). `valgrind` and `heaptrack` are wrapper entries: the program they run must itself be allowlisted, so in practice it is a binary under `build*/`. Relative program paths must resolve inside the working directory, and absolute paths are refused. This covers checks, `exec`, and the context tools. | `commands.check_allowed` |
 | Every run records argv, resolved executable, cwd, start and end time, duration, exit code, timeout, a log file, and build-relevant environment variables. A timeout kills the whole process group. | `commands.run` |
 | The goal is validated against a JSON schema plus semantic rules: unique ids, known criteria, every criterion covered by a required check, every step allowlisted, and relative scope globs. | `model.validate_goal` |
 | After evidence exists, `goal set` is refused. `goal amend` needs a reason, logs the old and new goals, and invalidates all evidence. `task_id` never changes. | `goal_set`, `goal_amend` |
