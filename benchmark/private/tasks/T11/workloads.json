@@ -1,0 +1,36 @@
+{
+  "task": "T11",
+  "op": "merge",
+  "perf": {
+    "kind": "csv",
+    "seed": 11172026117,
+    "spec": {
+      "events": 1200000,
+      "keys": 20000,
+      "skew": 1.1,
+      "step": 20,
+      "key_styles": {"short": 4, "medium": 3, "long": 2, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "header": true
+    },
+    "params": {"shards": 160}
+  },
+  "hidden_tests": {
+    "seed": 2311172026
+  },
+  "memory": {
+    "kind": "csv",
+    "seed": 11302026117,
+    "spec": {
+      "events": 100000,
+      "keys": 5000,
+      "skew": 1.1,
+      "step": 20,
+      "key_styles": {"short": 4, "medium": 3, "long": 2, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "header": true
+    },
+    "params": {"shards": 160}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS); the driver orders events by timestamp and splits them into 160 shards by key hash; step 20 us gives frequent equal timestamps across shards, so tie order is checked by the checksum on every run. memory: reduced held-out workload for valgrind massif (params are taken from perf)."
+}

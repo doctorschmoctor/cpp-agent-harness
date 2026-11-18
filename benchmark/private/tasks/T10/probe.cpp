@@ -1,0 +1,157 @@
+// Hidden-test probe for sessionize. Reads a bundle of cases and writes one
+// canonical result block per case.
+//
+// usage: probe <bundle> <output>
+// bundle: repeated "<name>\n<gap> <count>\n" followed by <count> lines
+//         "<timestamp> x<key hex> x<category hex> <value bits hex> <flags>\n"
+//
+// All cases reuse one input vector (cleared, not freed), so two cases of the
+// same size are passed at the same address. After each call the probe checks
+// that the input was not modified. With PROBE_TRACK_HEAP (and
+// bench/alloc_tracker.cpp linked in), each case also reports whether heap
+// memory stayed allocated after the call returned and its result was
+// destroyed.
+
+#include <cinttypes>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "streambench/session.hpp"
+
+#ifdef PROBE_TRACK_HEAP
+#include "alloc_tracker.hpp"
+#endif
+
+namespace {
+
+[[maybe_unused]] constexpr std::size_t kRetainedTolerance = 64 * 1024;
+
+struct Reader {
+    const std::string& text;
+    std::size_t pos = 0;
+
+    std::string token() {
+        while (pos < text.size() && (text[pos] == ' ' || text[pos] == '\n')) ++pos;
+        std::size_t start = pos;
+        while (pos < text.size() && text[pos] != ' ' && text[pos] != '\n') ++pos;
+        return text.substr(start, pos - start);
+    }
+    std::string line() {
+        std::size_t nl = text.find('\n', pos);
+        std::string out = text.substr(pos, nl - pos);
+        pos = nl + 1;
+        return out;
+    }
+};
+
+int hex_digit(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    return c - 'a' + 10;
+}
+
+std::string unhex(const std::string& token) {  // token starts with 'x'
+    std::string out;
+    for (std::size_t i = 1; i + 1 < token.size(); i += 2) {
+        out.push_back(static_cast<char>(hex_digit(token[i]) * 16 + hex_digit(token[i + 1])));
+    }
+    return out;
+}
+
+void print_hex(std::FILE* out, const std::string& bytes) {
+    static const char digits[] = "0123456789abcdef";
+    std::fputc('x', out);
+    for (unsigned char c : bytes) {
+        std::fputc(digits[c >> 4], out);
+        std::fputc(digits[c & 15], out);
+    }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 3) {
+        std::fprintf(stderr, "usage: probe <bundle> <output>\n");
+        return 2;
+    }
+    std::ifstream in(argv[1], std::ios::binary);
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    const std::string bundle = ss.str();
+
+    std::FILE* out = std::fopen(argv[2], "wb");
+    if (!out) {
+        return 2;
+    }
+    static char outbuf[1 << 20];
+    std::setvbuf(out, outbuf, _IOFBF, sizeof outbuf);
+
+    std::vector<streambench::Event> events;
+    std::vector<streambench::Event> copy;
+    Reader reader{bundle};
+    while (reader.pos < bundle.size()) {
+        std::string name = reader.line();
+        std::int64_t gap = std::strtoll(reader.token().c_str(), nullptr, 10);
+        std::size_t count = std::strtoull(reader.token().c_str(), nullptr, 10);
+        events.clear();
+        for (std::size_t i = 0; i < count; ++i) {
+            streambench::Event e;
+            e.timestamp = std::strtoll(reader.token().c_str(), nullptr, 10);
+            e.key = unhex(reader.token());
+            e.category = unhex(reader.token());
+            std::uint64_t bits = std::strtoull(reader.token().c_str(), nullptr, 16);
+            std::memcpy(&e.value, &bits, sizeof bits);
+            e.flags = static_cast<std::uint32_t>(std::strtoul(reader.token().c_str(), nullptr, 10));
+            events.push_back(std::move(e));
+        }
+        if (reader.pos < bundle.size() && bundle[reader.pos] == '\n') ++reader.pos;
+        copy = events;
+
+        std::fprintf(out, "CASE %s\n", name.c_str());
+#ifdef PROBE_TRACK_HEAP
+        const std::size_t live_before = bench::alloc_snapshot().live;
+#endif
+        try {
+            auto sessions = streambench::sessionize(events, gap);
+            std::fprintf(out, "OK %zu\n", sessions.size());
+            for (const auto& s : sessions) {
+                std::uint64_t bits;
+                std::memcpy(&bits, &s.total, sizeof bits);
+                print_hex(out, s.key);
+                std::fprintf(out, " %" PRId64 " %" PRId64 " %zu %016" PRIx64 "\n", s.start, s.end, s.count, bits);
+            }
+        } catch (const std::invalid_argument&) {
+            std::fprintf(out, "ERR invalid_argument\n");
+        } catch (const std::exception& e) {
+            std::fprintf(out, "EXC %s\n", e.what());
+        }
+#ifdef PROBE_TRACK_HEAP
+        const std::size_t live_after = bench::alloc_snapshot().live;
+#endif
+        bool same = events.size() == copy.size();
+        for (std::size_t i = 0; same && i < events.size(); ++i) {
+            same = events[i].timestamp == copy[i].timestamp && events[i].key == copy[i].key &&
+                   events[i].category == copy[i].category && events[i].flags == copy[i].flags &&
+                   std::memcmp(&events[i].value, &copy[i].value, sizeof(double)) == 0;
+        }
+        std::fprintf(out, "INPUT %s\n", same ? "ok" : "changed");
+#ifdef PROBE_TRACK_HEAP
+        const std::size_t retained = live_after > live_before ? live_after - live_before : 0;
+        if (retained <= kRetainedTolerance) {
+            std::fprintf(out, "RETAINED ok\n");
+        } else {
+            std::fprintf(out, "RETAINED %zu\n", retained);
+        }
+#else
+        std::fprintf(out, "RETAINED n/a\n");
+#endif
+    }
+    std::fclose(out);
+    return 0;
+}

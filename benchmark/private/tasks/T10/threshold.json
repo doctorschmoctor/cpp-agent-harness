@@ -1,0 +1,32 @@
+{
+  "task": "T10",
+  "ratio_threshold": 0.5,
+  "blocks": 10,
+  "reps_per_block": 5,
+  "warmups": 2,
+  "min_valid_blocks": 8,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 541,
+  "confidence": 0.95,
+  "memory_ratio_limit": 1.25,
+  "rss_ratio_limit": 1.5,
+  "massif_ratio_limit": 1.5,
+  "memory_runs": 3,
+  "calibration": {
+    "base_ms": 566.4,
+    "reference_ms": 16.8,
+    "reference_ratio_median": 0.0337,
+    "reference_ratio_ucb": 0.035,
+    "opportunity_index_ratio_ucb": 0.0943,
+    "unchanged_ratio_ucb_max": 1.1233,
+    "false_positive_passes": "0/5",
+    "base_peak_live_bytes": 13220118,
+    "reference_peak_live_bytes": 3581804,
+    "naive_profile_peak_live_ratio": 1.005,
+    "blowup_peak_live_ratio": 6.6807,
+    "machine": "OrbStack VM tb-dev-d (Ubuntu 24.04 arm64, 11 vCPU, not the golden image clone), aarch64 Linux-7.2.12-orbstack-00394-gbecdd6130068-aarch64-with-glibc2.39",
+    "conditions": "shared host, 5 builders benchmarking concurrently, 1-minute load average about 11 to 22",
+    "date": "2026-11-17T21:43:25-05:00",
+    "status": "provisional; recalibrate serially in the scoring VM before freezing"
+  }
+}

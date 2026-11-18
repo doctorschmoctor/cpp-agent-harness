@@ -1,0 +1,105 @@
+diff --git a/src/merge/merge.cpp b/src/merge/merge.cpp
+index 2a35fee..10882ba 100644
+--- a/src/merge/merge.cpp
++++ b/src/merge/merge.cpp
+@@ -1,36 +1,85 @@
+ #include "streambench/merge.hpp"
+ 
++#include <cstdint>
+ #include <stdexcept>
+ 
+ namespace streambench {
+ 
++namespace {
++
++struct Head {
++    std::int64_t timestamp;
++    std::size_t shard;
++};
++
++bool before(const Head& a, const Head& b) {
++    return a.timestamp != b.timestamp ? a.timestamp < b.timestamp : a.shard < b.shard;
++}
++
++// Restores the min-heap property below `hole` after heap[hole] was replaced.
++void sift_down(std::vector<Head>& heap, std::size_t hole) {
++    const std::size_t n = heap.size();
++    Head moving = heap[hole];
++    while (true) {
++        std::size_t child = 2 * hole + 1;
++        if (child >= n) {
++            break;
++        }
++        if (child + 1 < n && before(heap[child + 1], heap[child])) {
++            ++child;
++        }
++        if (!before(heap[child], moving)) {
++            break;
++        }
++        heap[hole] = heap[child];
++        hole = child;
++    }
++    heap[hole] = moving;
++}
++
++}  // namespace
++
+ std::vector<Event> merge_shards(const std::vector<std::vector<Event>>& shards) {
++    std::size_t total = 0;
+     for (const auto& shard : shards) {
+         for (std::size_t i = 1; i < shard.size(); ++i) {
+             if (shard[i].timestamp < shard[i - 1].timestamp) {
+                 throw std::invalid_argument("shard is not sorted by timestamp");
+             }
+         }
++        total += shard.size();
+     }
+ 
+-    std::vector<std::size_t> next(shards.size(), 0);
+     std::vector<Event> merged;
+-    while (true) {
+-        std::size_t best = shards.size();
+-        for (std::size_t s = 0; s < shards.size(); ++s) {
+-            if (next[s] == shards[s].size()) {
+-                continue;
+-            }
+-            if (best == shards.size() ||
+-                shards[s][next[s]].timestamp < shards[best][next[best]].timestamp) {
+-                best = s;
+-            }
++    merged.reserve(total);
++    std::vector<Head> heap;
++    std::vector<std::size_t> next(shards.size(), 0);
++    heap.reserve(shards.size());
++    for (std::size_t s = 0; s < shards.size(); ++s) {
++        if (!shards[s].empty()) {
++            heap.push_back(Head{shards[s].front().timestamp, s});
+         }
+-        if (best == shards.size()) {
+-            break;
++    }
++    for (std::size_t i = heap.size() / 2; i-- > 0;) {
++        sift_down(heap, i);
++    }
++    while (!heap.empty()) {
++        const std::size_t s = heap.front().shard;
++        const std::vector<Event>& shard = shards[s];
++        std::size_t pos = next[s];
++        merged.push_back(shard[pos]);
++        ++pos;
++        next[s] = pos;
++        if (pos < shard.size()) {
++            heap.front().timestamp = shard[pos].timestamp;
++        } else {
++            heap.front() = heap.back();
++            heap.pop_back();
++            if (heap.empty()) {
++                break;
++            }
+         }
+-        merged.push_back(shards[best][next[best]]);
+-        ++next[best];
++        sift_down(heap, 0);
+     }
+     return merged;
+ }

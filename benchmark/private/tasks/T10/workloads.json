@@ -1,0 +1,34 @@
+{
+  "task": "T10",
+  "op": "sessionize",
+  "perf": {
+    "kind": "csv",
+    "seed": 10172026117,
+    "spec": {
+      "events": 600000,
+      "keys": 1500,
+      "skew": 1.3,
+      "key_styles": {"short": 4, "medium": 3, "long": 2, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "header": true
+    },
+    "params": {"gap": 4000000}
+  },
+  "hidden_tests": {
+    "seed": 2310172026
+  },
+  "memory": {
+    "kind": "csv",
+    "seed": 10302026117,
+    "spec": {
+      "events": 60000,
+      "keys": 300,
+      "skew": 1.3,
+      "key_styles": {"short": 4, "medium": 3, "long": 2, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "header": true
+    },
+    "params": {"gap": 4000000}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS); events in timestamp order, mixed key shapes, gap 4 s. memory: reduced held-out workload for valgrind massif (same gap; params are taken from perf)."
+}

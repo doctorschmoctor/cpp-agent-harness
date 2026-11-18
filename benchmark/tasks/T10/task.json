@@ -1,0 +1,15 @@
+{
+  "id": "T10",
+  "title": "Speed up sessionization",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/session/**", "include/streambench/session.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 1500 --skew 1.3 --seed 7 --key-style mixed --output build/session-workload.csv",
+  "public_bench": "./build/bench/streambench_bench --op sessionize --input build/session-workload.csv",
+  "public_memprobe": "./build/bench/streambench_memprobe --op sessionize --input build/session-workload.csv --warmup 0 --reps 1",
+  "operation": "streambench::sessionize(const std::vector<Event>&, std::int64_t gap) on events already in memory and sorted by timestamp",
+  "workload": "Held-out stream of 600,000 events in timestamp order (private generator, seed in benchmark/private): 1,500 keys with skewed popularity, keys of mixed length (short ids, dotted names, path-like names over 30 bytes, UTF-8), gap of 4 seconds.",
+  "objective": "Median wall time of one sessionize call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}
