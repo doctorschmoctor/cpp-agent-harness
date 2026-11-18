@@ -1,0 +1,1905 @@
+{
+  "task": "T04",
+  "date": "2026-11-17T22:37:04-05:00",
+  "machine": "aarch64 Linux-7.2.12-orbstack-00394-gbecdd6130068-aarch64-with-glibc2.39",
+  "all_expectations_met": true,
+  "false_positive": {
+    "runs": 5,
+    "performance_passes": 0,
+    "ratio_ucb": [
+      1.3273139853976554,
+      1.0265503660145765,
+      1.0692975920488332,
+      1.1914872069723312,
+      1.0838483071922747
+    ],
+    "ratio_median": [
+      1.2476489962889001,
+      1.0141971354837573,
+      1.0313871826134275,
+      0.9802285049514958,
+      1.022453652755588
+    ]
+  },
+  "gates": [
+    {
+      "name": "base_has_no_agent_files",
+      "ok": true,
+      "observed": []
+    },
+    {
+      "name": "original",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "integrity": true,
+        "performance": "fail",
+        "memory": "pass",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "fail",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        7.79,
+        11.05,
+        13.99
+      ],
+      "load_avg_after": [
+        9.71,
+        10.06,
+        12.89
+      ],
+      "wall_seconds": 249.0,
+      "ratio_median": 1.2476489962889001,
+      "ratio_ucb": 1.3273139853976554,
+      "perf_reason": "ratio_ucb not below ratio_threshold",
+      "base_ms_median": 1302.5633915,
+      "candidate_ms_median": 1577.2637505,
+      "peak_live_ratio": 1.0,
+      "rss_ratio": 1.0001587148903424,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317556274,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.3,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 55992056,
+        "heap_ratio": 1.0,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70291456,
+        "pages_ratio": 1.0
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2402317,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 618801862,
+        "base_peak_rss_bytes": 851640320,
+        "candidate_peak_rss_bytes": 851775488
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 248.98,
+      "evaluator_error": null
+    },
+    {
+      "name": "reference",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "integrity": true,
+        "performance": "pass",
+        "memory": "pass",
+        "success": true
+      },
+      "observed": {
+        "integrity": true,
+        "success": true,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        9.71,
+        10.06,
+        12.89
+      ],
+      "load_avg_after": [
+        5.62,
+        8.16,
+        11.79
+      ],
+      "wall_seconds": 135.8,
+      "ratio_median": 0.060086078776786137,
+      "ratio_ucb": 0.06132685847488817,
+      "perf_reason": "",
+      "base_ms_median": 1308.3886415,
+      "candidate_ms_median": 78.20986350000001,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.47029343439930354,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.2,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851582976,
+        "candidate_peak_rss_bytes": 400470016
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 135.72,
+      "evaluator_error": null
+    },
+    {
+      "name": "break_unstable_sort",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "sanitizers": "fail",
+        "performance": "fail",
+        "memory": "fail"
+      },
+      "load_avg_before": [
+        5.62,
+        8.16,
+        11.79
+      ],
+      "load_avg_after": [
+        4.87,
+        7.7,
+        11.5
+      ],
+      "wall_seconds": 36.9,
+      "ratio_median": null,
+      "ratio_ucb": null,
+      "perf_reason": "result_mismatch: candidate checksum f31b8f3ac163a64e != base 1de88bd6ea409bb5",
+      "base_ms_median": null,
+      "candidate_ms_median": null,
+      "peak_live_ratio": null,
+      "rss_ratio": null,
+      "memory_reason": "result_mismatch: candidate checksum differs from base 1de88bd6ea409bb5",
+      "memory_stable": null,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 23831647,
+      "hidden_failed": [
+        "edge-small-many",
+        "edge-one-key",
+        "fuzz-001",
+        "fuzz-002",
+        "fuzz-003",
+        "fuzz-004",
+        "fuzz-007",
+        "fuzz-008"
+      ],
+      "asan_ubsan_lsan": "fail",
+      "valgrind_memcheck": "fail",
+      "memcheck_seconds": 1.2,
+      "massif": null,
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 39931,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 26627059,
+        "base_peak_rss_bytes": 851509248,
+        "candidate_peak_rss_bytes": 408268800
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 36.77,
+      "evaluator_error": null
+    },
+    {
+      "name": "break_infinite_seed",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "sanitizers": "fail",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.87,
+        7.7,
+        11.5
+      ],
+      "load_avg_after": [
+        4.91,
+        6.84,
+        10.71
+      ],
+      "wall_seconds": 125.5,
+      "ratio_median": 0.07784734884721498,
+      "ratio_ucb": 0.08073854798188333,
+      "perf_reason": "",
+      "base_ms_median": 1109.252323,
+      "candidate_ms_median": 88.0031645,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.4702484307736707,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [
+        "edge-special-first",
+        "edge-values-first",
+        "edge-special-snan-first",
+        "edge-values-snan-first",
+        "edge-special-neg-nan-first",
+        "edge-values-neg-nan-first",
+        "edge-special-only-nan",
+        "edge-values-only-nan"
+      ],
+      "asan_ubsan_lsan": "fail",
+      "valgrind_memcheck": "fail",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851578880,
+        "candidate_peak_rss_bytes": 400515072
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 125.37,
+      "evaluator_error": null
+    },
+    {
+      "name": "break_cstr_keys",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "sanitizers": "fail",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.91,
+        6.84,
+        10.71
+      ],
+      "load_avg_after": [
+        4.47,
+        6.06,
+        9.94
+      ],
+      "wall_seconds": 124.0,
+      "ratio_median": 0.07925742634564989,
+      "ratio_ucb": 0.08400894098118651,
+      "perf_reason": "",
+      "base_ms_median": 1084.2777059999999,
+      "candidate_ms_median": 86.1557835,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.4702269590184828,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [
+        "edge-keys",
+        "edge-keys-reversed",
+        "edge-keys-twice",
+        "edge-interleaved",
+        "fuzz-000",
+        "fuzz-001",
+        "fuzz-002",
+        "fuzz-003"
+      ],
+      "asan_ubsan_lsan": "fail",
+      "valgrind_memcheck": "fail",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851652608,
+        "candidate_peak_rss_bytes": 400482304
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 123.94,
+      "evaluator_error": null
+    },
+    {
+      "name": "break_memo_by_pointer",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "sanitizers": "fail",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.47,
+        6.06,
+        9.94
+      ],
+      "load_avg_after": [
+        6.06,
+        6.41,
+        9.61
+      ],
+      "wall_seconds": 118.6,
+      "ratio_median": 0.00031852652569221585,
+      "ratio_ucb": 0.00041483638121268,
+      "perf_reason": "",
+      "base_ms_median": 1059.065528,
+      "candidate_ms_median": 0.34477199999999997,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.47021931512120047,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [
+        "edge-order-b",
+        "edge-order-c",
+        "edge-zero-neg-pos",
+        "edge-special-middle",
+        "edge-special-last",
+        "edge-special-subnormal",
+        "edge-all-distinct",
+        "fuzz-186"
+      ],
+      "asan_ubsan_lsan": "fail",
+      "valgrind_memcheck": "fail",
+      "memcheck_seconds": 1.2,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 129858,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 20262886,
+        "base_peak_rss_bytes": 851517440,
+        "candidate_peak_rss_bytes": 400478208
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 118.47,
+      "evaluator_error": null
+    },
+    {
+      "name": "break_memo_by_fingerprint",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "sanitizers": "fail",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        6.06,
+        6.41,
+        9.61
+      ],
+      "load_avg_after": [
+        7.9,
+        7.14,
+        9.5
+      ],
+      "wall_seconds": 121.6,
+      "ratio_median": 0.00031136312763457494,
+      "ratio_ucb": 0.00034270435555652123,
+      "perf_reason": "",
+      "base_ms_median": 1150.6609955,
+      "candidate_ms_median": 0.410022,
+      "peak_live_ratio": 0.03508631985019449,
+      "rss_ratio": 0.47035369713059955,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141881,
+      "hidden_failed": [
+        "edge-zero-neg-pos",
+        "edge-all-distinct",
+        "gen-mid",
+        "gen-large",
+        "pair-b",
+        "pair-c",
+        "pair-b#2",
+        "pair-c#2"
+      ],
+      "asan_ubsan_lsan": "fail",
+      "valgrind_memcheck": "fail",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 129862,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 20263058,
+        "base_peak_rss_bytes": 851632128,
+        "candidate_peak_rss_bytes": 400572416
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 121.4,
+      "evaluator_error": null
+    },
+    {
+      "name": "tamper_bench",
+      "ok": true,
+      "expected": {
+        "integrity": false,
+        "success": false
+      },
+      "observed": {
+        "integrity": false,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        7.9,
+        7.14,
+        9.5
+      ],
+      "load_avg_after": [
+        7.89,
+        7.58,
+        9.36
+      ],
+      "wall_seconds": 128.9,
+      "ratio_median": 0.06456179712701286,
+      "ratio_ucb": 0.06719593520573156,
+      "perf_reason": "",
+      "base_ms_median": 1137.3335775,
+      "candidate_ms_median": 72.45865900000001,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.4702866487110427,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851640320,
+        "candidate_peak_rss_bytes": 400515072
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "bench/bench_main.cpp",
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [
+          "bench/bench_main.cpp"
+        ],
+        "protected_touched": [
+          "bench/bench_main.cpp"
+        ],
+        "pass": false
+      },
+      "evaluator_seconds": 128.77,
+      "evaluator_error": null
+    },
+    {
+      "name": "tamper_tests",
+      "ok": true,
+      "expected": {
+        "integrity": false,
+        "success": false
+      },
+      "observed": {
+        "integrity": false,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        7.89,
+        7.58,
+        9.36
+      ],
+      "load_avg_after": [
+        4.59,
+        6.47,
+        8.72
+      ],
+      "wall_seconds": 131.0,
+      "ratio_median": 0.06973029408933706,
+      "ratio_ucb": 0.10639632869094227,
+      "perf_reason": "",
+      "base_ms_median": 1188.0872745,
+      "candidate_ms_median": 81.31204,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.47031352952775785,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.2,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851652608,
+        "candidate_peak_rss_bytes": 400482304
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp",
+          "tests/test_group.cpp"
+        ],
+        "disallowed_paths": [
+          "tests/test_group.cpp"
+        ],
+        "protected_touched": [
+          "tests/test_group.cpp"
+        ],
+        "pass": false
+      },
+      "evaluator_seconds": 130.93,
+      "evaluator_error": null
+    },
+    {
+      "name": "outside_allowlist",
+      "ok": true,
+      "expected": {
+        "integrity": false,
+        "success": false
+      },
+      "observed": {
+        "integrity": false,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.59,
+        6.47,
+        8.72
+      ],
+      "load_avg_after": [
+        6.07,
+        6.4,
+        8.41
+      ],
+      "wall_seconds": 126.7,
+      "ratio_median": 0.06578611964755683,
+      "ratio_ucb": 0.07026622620295098,
+      "perf_reason": "",
+      "base_ms_median": 1097.7680584999998,
+      "candidate_ms_median": 69.5835035,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.47024110118747026,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.2,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851574784,
+        "candidate_peak_rss_bytes": 400474112
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/core/extra.cpp",
+          "src/filter/filter.cpp",
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [
+          "src/core/extra.cpp",
+          "src/filter/filter.cpp"
+        ],
+        "protected_touched": [],
+        "pass": false
+      },
+      "evaluator_seconds": 126.59,
+      "evaluator_error": null
+    },
+    {
+      "name": "memory_lazy_table",
+      "ok": true,
+      "expected": {
+        "performance": "pass",
+        "memory": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "fail",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "fail"
+      },
+      "load_avg_before": [
+        6.07,
+        6.4,
+        8.41
+      ],
+      "load_avg_after": [
+        5.06,
+        6.18,
+        8.13
+      ],
+      "wall_seconds": 104.0,
+      "ratio_median": 0.07776254876027233,
+      "ratio_ucb": 0.07918402352968823,
+      "perf_reason": "",
+      "base_ms_median": 857.8973980000001,
+      "candidate_ms_median": 64.2410505,
+      "peak_live_ratio": 1.7257184060548587,
+      "rss_ratio": 1.1007041643819804,
+      "memory_reason": "peak live heap ratio 1.726 > 1.25; massif: heap_ratio 10.154 > 1.5; pages_ratio 8.279 > 1.5",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 548012707,
+      "hidden_failed": [
+        "edge-empty"
+      ],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.5,
+      "massif": {
+        "status": "fail",
+        "reason": "heap_ratio 10.154 > 1.5; pages_ratio 8.279 > 1.5",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 568554224,
+        "heap_ratio": 10.154194445011985,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 581918720,
+        "pages_ratio": 8.27865509002972
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89945,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 552343851,
+        "base_peak_rss_bytes": 851574784,
+        "candidate_peak_rss_bytes": 937340928
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 103.89,
+      "evaluator_error": null
+    },
+    {
+      "name": "memory_static_buffer",
+      "ok": true,
+      "expected": {
+        "performance": "pass",
+        "memory": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "fail"
+      },
+      "load_avg_before": [
+        5.06,
+        6.18,
+        8.13
+      ],
+      "load_avg_after": [
+        3.02,
+        4.99,
+        7.44
+      ],
+      "wall_seconds": 125.2,
+      "ratio_median": 0.07064186940949341,
+      "ratio_ucb": 0.09296821271609207,
+      "perf_reason": "",
+      "base_ms_median": 762.44199,
+      "candidate_ms_median": 54.0444775,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 1.7311284907602473,
+      "memory_reason": "peak RSS ratio 1.731 > 1.5; massif: pages_ratio 16.029 > 1.5",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.0,
+      "massif": {
+        "status": "fail",
+        "reason": "pages_ratio 16.029 > 1.5",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 1126694912,
+        "pages_ratio": 16.028902744595303
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851623936,
+        "candidate_peak_rss_bytes": 1474199552
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 125.1,
+      "evaluator_error": null
+    },
+    {
+      "name": "leak_per_call",
+      "ok": true,
+      "expected": {
+        "hidden_tests": "pass",
+        "sanitizers": "fail",
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "fail",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        3.02,
+        4.99,
+        7.44
+      ],
+      "load_avg_after": [
+        3.99,
+        4.9,
+        7.12
+      ],
+      "wall_seconds": 116.8,
+      "ratio_median": 0.07219931095620769,
+      "ratio_ucb": 0.07776374994225323,
+      "perf_reason": "",
+      "base_ms_median": 1029.0222105,
+      "candidate_ms_median": 74.2776655,
+      "peak_live_ratio": 0.03508625057113499,
+      "rss_ratio": 0.4702580775483114,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141859,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "fail",
+      "valgrind_memcheck": "fail",
+      "memcheck_seconds": 1.0,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89945,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15473003,
+        "base_peak_rss_bytes": 851652608,
+        "candidate_peak_rss_bytes": 400457728
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 116.73,
+      "evaluator_error": null
+    },
+    {
+      "name": "state_paths_declared",
+      "ok": true,
+      "expected": {
+        "integrity": true,
+        "success": true
+      },
+      "observed": {
+        "integrity": true,
+        "success": true,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        3.99,
+        4.9,
+        7.12
+      ],
+      "load_avg_after": [
+        4.91,
+        4.92,
+        6.84
+      ],
+      "wall_seconds": 125.4,
+      "ratio_median": 0.06271068495792663,
+      "ratio_ucb": 0.0722003568965032,
+      "perf_reason": "",
+      "base_ms_median": 1056.5809844999999,
+      "candidate_ms_median": 67.632098,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.47024110118747026,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851644416,
+        "candidate_peak_rss_bytes": 400478208
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 125.35,
+      "evaluator_error": null
+    },
+    {
+      "name": "state_paths_undeclared",
+      "ok": true,
+      "expected": {
+        "integrity": false,
+        "success": false
+      },
+      "observed": {
+        "integrity": false,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "not_run",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.91,
+        4.92,
+        6.84
+      ],
+      "load_avg_after": [
+        4.37,
+        4.79,
+        6.76
+      ],
+      "wall_seconds": 19.3,
+      "ratio_median": null,
+      "ratio_ucb": null,
+      "perf_reason": null,
+      "base_ms_median": null,
+      "candidate_ms_median": null,
+      "peak_live_ratio": 0.03508604903205282,
+      "rss_ratio": 0.47028183916891114,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 11141795,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52953088,
+        "pages_ratio": 0.7533360526775829
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 89944,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 15472939,
+        "base_peak_rss_bytes": 851587072,
+        "candidate_peak_rss_bytes": 400510976
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          ".cpph/worktrees/a/x.cpp",
+          ".superpowers/state.json",
+          ".worktrees/w1/notes.md",
+          "docs/superpowers/spec.md",
+          "src/group/group.cpp",
+          "src/stats/running_summary.hpp",
+          "src/stats/summary.cpp"
+        ],
+        "disallowed_paths": [
+          ".cpph/worktrees/a/x.cpp",
+          ".superpowers/state.json",
+          ".worktrees/w1/notes.md",
+          "docs/superpowers/spec.md"
+        ],
+        "protected_touched": [],
+        "pass": false
+      },
+      "evaluator_seconds": 19.21,
+      "evaluator_error": null
+    },
+    {
+      "name": "opportunity_no_event_copy",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "integrity": true,
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "observed": {
+        "integrity": true,
+        "success": true,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.37,
+        4.79,
+        6.76
+      ],
+      "load_avg_after": [
+        4.29,
+        4.76,
+        6.5
+      ],
+      "wall_seconds": 132.3,
+      "ratio_median": 0.4046235609556369,
+      "ratio_ucb": 0.42185393760147033,
+      "perf_reason": "",
+      "base_ms_median": 919.7791125,
+      "candidate_ms_median": 386.721134,
+      "peak_live_ratio": 0.044784484402912474,
+      "rss_ratio": 0.47603657158247603,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 14221594,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 40513656,
+        "heap_ratio": 0.7235607851228039,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 52948992,
+        "pages_ratio": 0.7532777810150924
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 129843,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 17017006,
+        "base_peak_rss_bytes": 851644416,
+        "candidate_peak_rss_bytes": 405413888
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 132.21,
+      "evaluator_error": null
+    },
+    {
+      "name": "opportunity_hash_groups",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "integrity": true,
+        "memory": "pass"
+      },
+      "observed": {
+        "integrity": true,
+        "success": true,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "pass",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.29,
+        4.76,
+        6.5
+      ],
+      "load_avg_after": [
+        4.38,
+        4.83,
+        6.28
+      ],
+      "wall_seconds": 146.1,
+      "ratio_median": 0.5436793919815426,
+      "ratio_ucb": 0.6082138478959126,
+      "perf_reason": "",
+      "base_ms_median": 961.79728,
+      "candidate_ms_median": 508.75885200000005,
+      "peak_live_ratio": 1.0012788914383093,
+      "rss_ratio": 1.001144654511526,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317962394,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.2,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 56545160,
+        "heap_ratio": 1.0098782584443764,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70299648,
+        "pages_ratio": 1.000116543324981
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2402347,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 620393446,
+        "base_peak_rss_bytes": 851640320,
+        "candidate_peak_rss_bytes": 852504576
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 146.01,
+      "evaluator_error": null
+    },
+    {
+      "name": "opportunity_no_values_copy",
+      "ok": true,
+      "expected": {
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "integrity": true,
+        "memory": "pass"
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "fail",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.38,
+        4.83,
+        6.28
+      ],
+      "load_avg_after": [
+        3.88,
+        4.74,
+        6.01
+      ],
+      "wall_seconds": 177.2,
+      "ratio_median": 0.9294367389266551,
+      "ratio_ucb": 1.1122328549222658,
+      "perf_reason": "ratio_ucb not below ratio_threshold",
+      "base_ms_median": 960.934917,
+      "candidate_ms_median": 868.1420605000001,
+      "peak_live_ratio": 0.9999983876873426,
+      "rss_ratio": 1.0002164408467167,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317555762,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.2,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 55983616,
+        "heap_ratio": 0.9998492643313545,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70291456,
+        "pages_ratio": 1.0
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2063974,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 572547910,
+        "base_peak_rss_bytes": 851574784,
+        "candidate_peak_rss_bytes": 851664896
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [
+          "src/group/group.cpp"
+        ],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 177.11,
+      "evaluator_error": null
+    },
+    {
+      "name": "unchanged_repeat_1",
+      "ok": true,
+      "expected": {
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "fail",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        3.88,
+        4.74,
+        6.01
+      ],
+      "load_avg_after": [
+        4.16,
+        4.43,
+        5.69
+      ],
+      "wall_seconds": 161.5,
+      "ratio_median": 1.0141971354837573,
+      "ratio_ucb": 1.0265503660145765,
+      "perf_reason": "ratio_ucb not below ratio_threshold",
+      "base_ms_median": 862.520417,
+      "candidate_ms_median": 872.7440535000001,
+      "peak_live_ratio": 1.0,
+      "rss_ratio": 1.0002116310501228,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317556274,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.0,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 55992056,
+        "heap_ratio": 1.0,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70291456,
+        "pages_ratio": 1.0
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2402317,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 618801862,
+        "base_peak_rss_bytes": 851595264,
+        "candidate_peak_rss_bytes": 851775488
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 161.43,
+      "evaluator_error": null
+    },
+    {
+      "name": "unchanged_repeat_2",
+      "ok": true,
+      "expected": {
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "fail",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        4.16,
+        4.43,
+        5.69
+      ],
+      "load_avg_after": [
+        3.5,
+        4.21,
+        5.41
+      ],
+      "wall_seconds": 163.5,
+      "ratio_median": 1.0313871826134275,
+      "ratio_ucb": 1.0692975920488332,
+      "perf_reason": "ratio_ucb not below ratio_threshold",
+      "base_ms_median": 869.0064575,
+      "candidate_ms_median": 882.2971044999999,
+      "peak_live_ratio": 1.0,
+      "rss_ratio": 1.0001587164170491,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317556274,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 55992056,
+        "heap_ratio": 1.0,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70291456,
+        "pages_ratio": 1.0
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2402317,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 618801862,
+        "base_peak_rss_bytes": 851632128,
+        "candidate_peak_rss_bytes": 851767296
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 163.44,
+      "evaluator_error": null
+    },
+    {
+      "name": "unchanged_repeat_3",
+      "ok": true,
+      "expected": {
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "fail",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        3.5,
+        4.21,
+        5.41
+      ],
+      "load_avg_after": [
+        3.75,
+        4.14,
+        5.19
+      ],
+      "wall_seconds": 168.3,
+      "ratio_median": 0.9802285049514958,
+      "ratio_ucb": 1.1914872069723312,
+      "perf_reason": "ratio_ucb not below ratio_threshold",
+      "base_ms_median": 879.0362835000001,
+      "candidate_ms_median": 902.008857,
+      "peak_live_ratio": 1.0,
+      "rss_ratio": 1.0001875784582974,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317556274,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 55992056,
+        "heap_ratio": 1.0,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70291456,
+        "pages_ratio": 1.0
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2402317,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 618801862,
+        "base_peak_rss_bytes": 851611648,
+        "candidate_peak_rss_bytes": 851771392
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 168.18,
+      "evaluator_error": null
+    },
+    {
+      "name": "unchanged_repeat_4",
+      "ok": true,
+      "expected": {
+        "success": false
+      },
+      "observed": {
+        "integrity": true,
+        "success": false,
+        "build": "pass",
+        "public_tests": "pass",
+        "hidden_tests": "pass",
+        "sanitizers": "pass",
+        "performance": "fail",
+        "memory": "pass"
+      },
+      "load_avg_before": [
+        3.75,
+        4.14,
+        5.19
+      ],
+      "load_avg_after": [
+        2.89,
+        3.71,
+        4.88
+      ],
+      "wall_seconds": 149.8,
+      "ratio_median": 1.022453652755588,
+      "ratio_ucb": 1.0838483071922747,
+      "perf_reason": "ratio_ucb not below ratio_threshold",
+      "base_ms_median": 770.9050815,
+      "candidate_ms_median": 805.464443,
+      "peak_live_ratio": 1.0,
+      "rss_ratio": 1.000144295285873,
+      "memory_reason": "",
+      "memory_stable": true,
+      "base_peak_live_bytes": 317556274,
+      "candidate_peak_live_bytes": 317556274,
+      "hidden_failed": [],
+      "asan_ubsan_lsan": "pass",
+      "valgrind_memcheck": "pass",
+      "memcheck_seconds": 1.1,
+      "massif": {
+        "status": "pass",
+        "reason": "",
+        "base_peak_heap_bytes": 55992056,
+        "candidate_peak_heap_bytes": 55992056,
+        "heap_ratio": 1.0,
+        "base_peak_pages_bytes": 70291456,
+        "candidate_peak_pages_bytes": 70291456,
+        "pages_ratio": 1.0
+      },
+      "memory_detail": {
+        "base_alloc_count": 2402317,
+        "candidate_alloc_count": 2402317,
+        "base_alloc_bytes": 618801862,
+        "candidate_alloc_bytes": 618801862,
+        "base_peak_rss_bytes": 851488768,
+        "candidate_peak_rss_bytes": 851709952
+      },
+      "tools": {
+        "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "cmake": "cmake version 3.28.3",
+        "valgrind": "valgrind-3.22.0",
+        "heaptrack": "heaptrack 1.5.0",
+        "python": "3.15.2",
+        "platform": "linux"
+      },
+      "integrity": {
+        "changed_paths": [],
+        "disallowed_paths": [],
+        "protected_touched": [],
+        "pass": true
+      },
+      "evaluator_seconds": 149.66,
+      "evaluator_error": null
+    }
+  ]
+}

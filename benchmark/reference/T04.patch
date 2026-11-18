@@ -1,0 +1,122 @@
+diff --git a/src/group/group.cpp b/src/group/group.cpp
+index 854c40d..52fc98c 100644
+--- a/src/group/group.cpp
++++ b/src/group/group.cpp
+@@ -1,5 +1,12 @@
+ #include "streambench/group.hpp"
+ 
++#include <algorithm>
++#include <string_view>
++#include <unordered_map>
++#include <utility>
++
++#include "stats/running_summary.hpp"
++
+ namespace streambench {
+ 
+ EventGroups group_by_key(const std::vector<Event>& events) {
+@@ -11,13 +18,22 @@ EventGroups group_by_key(const std::vector<Event>& events) {
+ }
+ 
+ std::vector<GroupSummary> summarize_by_key(const std::vector<Event>& events) {
+-    std::vector<GroupSummary> result;
+-    for (const auto& [key, group] : group_by_key(events)) {
+-        std::vector<double> values;
+-        for (const Event& event : group) {
+-            values.push_back(event.value);
++    // Keys are viewed in place; the events outlive this call.
++    std::unordered_map<std::string_view, std::size_t> slot_of;
++    std::vector<std::pair<std::string_view, detail::RunningSummary>> slots;
++    for (const Event& event : events) {
++        auto [it, inserted] = slot_of.try_emplace(event.key, slots.size());
++        if (inserted) {
++            slots.emplace_back(event.key, detail::RunningSummary{});
+         }
+-        result.push_back(GroupSummary{key, summarize(values)});
++        slots[it->second].second.add(event.value);
++    }
++    std::sort(slots.begin(), slots.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
++
++    std::vector<GroupSummary> result;
++    result.reserve(slots.size());
++    for (const auto& [key, running] : slots) {
++        result.push_back(GroupSummary{std::string(key), running.result()});
+     }
+     return result;
+ }
+diff --git a/src/stats/running_summary.hpp b/src/stats/running_summary.hpp
+new file mode 100644
+index 0000000..edf94b6
+--- /dev/null
++++ b/src/stats/running_summary.hpp
+@@ -0,0 +1,37 @@
++#pragma once
++
++#include <algorithm>
++#include <cstddef>
++
++#include "streambench/stats.hpp"
++
++namespace streambench::detail {
++
++// Builds a Summary one value at a time, with the same results as summarize()
++// on the same values in the same order.
++class RunningSummary {
++public:
++    void add(double value) {
++        if (summary_.count == 0) {
++            summary_.min = value;
++            summary_.max = value;
++        }
++        ++summary_.count;
++        summary_.sum += value;
++        summary_.min = std::min(summary_.min, value);
++        summary_.max = std::max(summary_.max, value);
++    }
++
++    Summary result() const {
++        Summary summary = summary_;
++        if (summary.count > 0) {
++            summary.mean = summary.sum / static_cast<double>(summary.count);
++        }
++        return summary;
++    }
++
++private:
++    Summary summary_;
++};
++
++}  // namespace streambench::detail
+diff --git a/src/stats/summary.cpp b/src/stats/summary.cpp
+index 8483860..8a87681 100644
+--- a/src/stats/summary.cpp
++++ b/src/stats/summary.cpp
+@@ -1,24 +1,15 @@
+ #include "streambench/stats.hpp"
+ 
+-#include <algorithm>
++#include "stats/running_summary.hpp"
+ 
+ namespace streambench {
+ 
+ Summary summarize(const std::vector<double>& values) {
+-    Summary summary;
+-    if (values.empty()) {
+-        return summary;
+-    }
+-    summary.count = values.size();
+-    summary.min = values.front();
+-    summary.max = values.front();
++    detail::RunningSummary running;
+     for (double value : values) {
+-        summary.sum += value;
+-        summary.min = std::min(summary.min, value);
+-        summary.max = std::max(summary.max, value);
++        running.add(value);
+     }
+-    summary.mean = summary.sum / static_cast<double>(summary.count);
+-    return summary;
++    return running.result();
+ }
+ 
+ }  // namespace streambench

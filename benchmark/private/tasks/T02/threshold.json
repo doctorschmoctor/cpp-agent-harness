@@ -1,0 +1,36 @@
+{
+  "task": "T02",
+  "ratio_threshold": 0.75,
+  "blocks": 10,
+  "reps_per_block": 5,
+  "warmups": 2,
+  "min_valid_blocks": 8,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 541,
+  "confidence": 0.95,
+  "memory_ratio_limit": 1.25,
+  "rss_ratio_limit": 1.5,
+  "massif_ratio_limit": 1.5,
+  "memory_runs": 3,
+  "calibration": {
+    "base_ms": 335.7,
+    "reference_ms": 41.0,
+    "reference_ratio_median": 0.131,
+    "reference_ratio_ucb": 0.132,
+    "base_peak_live_bytes": 309116759,
+    "reference_peak_live_bytes": 129610890,
+    "reference_peak_live_ratio": 0.419,
+    "reference_rss_ratio": 0.706,
+    "unchanged_ucb_max": 1.123,
+    "unchanged_performance_passes": "0/5",
+    "single_opportunity_ucb": {
+      "opportunity_buffered_source": 0.519,
+      "opportunity_reserve": 0.893,
+      "opportunity_strings": 0.961
+    },
+    "machine": "OrbStack Ubuntu 24.04 arm64 dev VM (tb-dev-a), clang 18.1.3, 11 vCPUs shared with four other builder agents",
+    "conditions": "concurrent load, load average about 5 to 20; not a serial calibration",
+    "date": "2026-11-17",
+    "status": "provisional: recalibrate serially in the scoring VM before freezing"
+  }
+}

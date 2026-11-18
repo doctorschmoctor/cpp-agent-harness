@@ -1,0 +1,15 @@
+{
+  "id": "T02",
+  "title": "Speed up snapshot loading",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/io/**", "include/streambench/snapshot.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 5000 --seed 7 --key-style mixed --format sbsnap --output build/load-workload.sbsnap",
+  "public_bench": "./build/bench/streambench_bench --op load_snapshot --input build/load-workload.sbsnap",
+  "public_memprobe": "./build/bench/streambench_memprobe --op load_snapshot --input build/load-workload.sbsnap --warmup 0 --reps 1",
+  "operation": "streambench::read_snapshot(const std::filesystem::path&) on a snapshot file in the page cache",
+  "workload": "Held-out .sbsnap file of 1,150,000 records (private generator, seed in benchmark/private): 30,000 keys with skewed popularity, keys of mixed length (short ids, dotted names, path-like names over 30 bytes, UTF-8), several categories, values with full binary64 bit patterns.",
+  "objective": "Median wall time of one read_snapshot call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}

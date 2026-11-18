@@ -1,0 +1,40 @@
+{
+  "task": "T02",
+  "op": "load_snapshot",
+  "perf": {
+    "kind": "sbsnap",
+    "seed": 2152026117,
+    "spec": {
+      "events": 1150000,
+      "keys": 30000,
+      "skew": 1.3,
+      "key_styles": {
+        "short": 3,
+        "medium": 3,
+        "long": 3,
+        "utf8": 1
+      }
+    },
+    "params": {}
+  },
+  "hidden_tests": {
+    "seed": 2119382023
+  },
+  "memory": {
+    "kind": "sbsnap",
+    "seed": 2302026117,
+    "spec": {
+      "events": 100000,
+      "keys": 5000,
+      "skew": 1.3,
+      "key_styles": {
+        "short": 3,
+        "medium": 3,
+        "long": 3,
+        "utf8": 1
+      }
+    },
+    "params": {}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS); 1,150,000 records, just above 2^20, so the base's last vector growth is from 2^20 to 2^21 slots. memory: reduced held-out workload for valgrind massif."
+}

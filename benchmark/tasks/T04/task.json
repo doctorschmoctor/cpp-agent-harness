@@ -1,0 +1,15 @@
+{
+  "id": "T04",
+  "title": "Speed up per-key summaries",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/group/**", "src/stats/**", "include/streambench/group.hpp", "include/streambench/stats.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 1000000 --keys 20000 --seed 7 --skew 1.3 --key-style long --format sbsnap --output build/summarize-workload.sbsnap",
+  "public_bench": "./build/bench/streambench_bench --op summarize --input build/summarize-workload.sbsnap",
+  "public_memprobe": "./build/bench/streambench_memprobe --op summarize --input build/summarize-workload.sbsnap --warmup 0 --reps 1",
+  "operation": "streambench::summarize_by_key(const std::vector<Event>&) on events already in memory",
+  "workload": "Held-out .sbsnap file of 2,000,000 events (private generator, seed in benchmark/private), loaded before timing: 50,000 keys with skewed popularity, mostly longer than the small-string buffer (dotted names, path-like names over 30 bytes, UTF-8), values with full binary64 precision.",
+  "objective": "Median wall time of one summarize_by_key call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}

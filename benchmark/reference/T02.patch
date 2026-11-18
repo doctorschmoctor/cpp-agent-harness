@@ -1,0 +1,255 @@
+diff --git a/src/io/byte_stream.cpp b/src/io/byte_stream.cpp
+index 67136da..0224dfc 100644
+--- a/src/io/byte_stream.cpp
++++ b/src/io/byte_stream.cpp
+@@ -1,60 +1,57 @@
+ #include "io/byte_stream.hpp"
+ 
+ #include <bit>
++#include <cstring>
+ 
+ #include "streambench/snapshot.hpp"
+ 
+ namespace streambench::detail {
+ 
+-int StreamSource::next() {
+-    int c = in_.get();
+-    return c == std::istream::traits_type::eof() ? -1 : c;
+-}
++namespace {
+ 
+-bool StreamSource::at_end() {
+-    return in_.peek() == std::istream::traits_type::eof();
+-}
++constexpr std::size_t kBlockSize = std::size_t{1} << 18;  // larger than any string plus a record
+ 
+-std::uint8_t ByteReader::u8() {
+-    int c = source_.next();
+-    if (c < 0) {
+-        throw SnapshotError("snapshot is truncated");
+-    }
+-    return static_cast<std::uint8_t>(c);
+-}
++}  // namespace
+ 
+-std::uint16_t ByteReader::u16() {
+-    std::uint16_t lo = u8();
+-    std::uint16_t hi = u8();
+-    return static_cast<std::uint16_t>(lo | (hi << 8));
+-}
++BlockReader::BlockReader(std::istream& source)
++    : source_(source), data_(std::make_unique_for_overwrite<char[]>(kBlockSize)) {}
+ 
+-std::uint32_t ByteReader::u32() {
+-    std::uint32_t value = 0;
+-    for (int shift = 0; shift < 32; shift += 8) {
+-        value |= static_cast<std::uint32_t>(u8()) << shift;
+-    }
+-    return value;
++std::streamsize BlockReader::fill(char* into, std::size_t size) {
++    source_.read(into, static_cast<std::streamsize>(size));
++    return source_.gcount();
+ }
+ 
+-std::uint64_t ByteReader::u64() {
+-    std::uint64_t value = 0;
+-    for (int shift = 0; shift < 64; shift += 8) {
+-        value |= static_cast<std::uint64_t>(u8()) << shift;
+-    }
+-    return value;
++double BlockReader::f64() {
++    return std::bit_cast<double>(u64());
+ }
+ 
+-double ByteReader::f64() {
+-    return std::bit_cast<double>(u64());
++void BlockReader::refill(std::size_t count) {
++    std::size_t left = end_ - pos_;
++    if (left > 0 && pos_ > 0) {
++        std::memmove(data_.get(), data_.get() + pos_, left);
++    }
++    pos_ = 0;
++    end_ = left;
++    while (end_ < count) {
++        std::streamsize got = fill(data_.get() + end_, kBlockSize - end_);
++        if (got <= 0) {
++            throw SnapshotError("snapshot is truncated");
++        }
++        end_ += static_cast<std::size_t>(got);
++    }
+ }
+ 
+-std::string ByteReader::bytes(std::size_t count) {
+-    std::string data;
+-    for (std::size_t i = 0; i < count; ++i) {
+-        data.push_back(static_cast<char>(u8()));
++bool BlockReader::at_end() {
++    if (pos_ < end_) {
++        return false;
++    }
++    pos_ = 0;
++    end_ = 0;
++    std::streamsize got = fill(data_.get(), kBlockSize);
++    if (got > 0) {
++        end_ = static_cast<std::size_t>(got);
+     }
+-    return data;
++    return end_ == 0;
+ }
+ 
+ void ByteWriter::u16(std::uint16_t value) {
+diff --git a/src/io/byte_stream.hpp b/src/io/byte_stream.hpp
+index fe0c790..866feb5 100644
+--- a/src/io/byte_stream.hpp
++++ b/src/io/byte_stream.hpp
+@@ -1,47 +1,61 @@
+ #pragma once
+ 
++#include <cstddef>
+ #include <cstdint>
+-#include <istream>
++#include <memory>
+ #include <ostream>
++#include <istream>
+ #include <string>
+ 
+ namespace streambench::detail {
+ 
+-// A sequence of bytes read one at a time.
+-class ByteSource {
+-public:
+-    virtual ~ByteSource() = default;
+-    // Next byte, or -1 at the end of the data.
+-    virtual int next() = 0;
+-    virtual bool at_end() = 0;
+-};
+-
+-class StreamSource : public ByteSource {
++// Little-endian primitive decoding from an input stream, which is read in
++// large blocks. Throws SnapshotError("snapshot is truncated") when the data
++// ends before a value is complete.
++class BlockReader {
+ public:
+-    explicit StreamSource(std::istream& in) : in_(in) {}
+-    int next() override;
+-    bool at_end() override;
++    explicit BlockReader(std::istream& source);
+ 
+-private:
+-    std::istream& in_;
+-};
+-
+-// Little-endian primitive decoding on top of a byte source.
+-class ByteReader {
+-public:
+-    explicit ByteReader(ByteSource& source) : source_(source) {}
+-
+-    std::uint8_t u8();
+-    std::uint16_t u16();
+-    std::uint32_t u32();
+-    std::uint64_t u64();
+-    std::int64_t i64() { return static_cast<std::int64_t>(u64()); }
++    std::uint8_t u8() {
++        ensure(1);
++        return static_cast<std::uint8_t>(data_[pos_++]);
++    }
++    std::uint16_t u16() { return static_cast<std::uint16_t>(load(2)); }
++    std::uint32_t u32() { return static_cast<std::uint32_t>(load(4)); }
++    std::uint64_t u64() { return load(8); }
++    std::int64_t i64() { return static_cast<std::int64_t>(load(8)); }
+     double f64();
+-    std::string bytes(std::size_t count);
+-    bool at_end() { return source_.at_end(); }
++    // Replaces `out` with the next `count` bytes (count <= 65535).
++    void bytes(std::string& out, std::size_t count) {
++        ensure(count);
++        out.assign(data_.get() + pos_, count);
++        pos_ += count;
++    }
++    bool at_end();
+ 
+ private:
+-    ByteSource& source_;
++    void ensure(std::size_t count) {
++        if (end_ - pos_ < count) {
++            refill(count);
++        }
++    }
++    std::uint64_t load(std::size_t width) {
++        ensure(width);
++        const auto* p = reinterpret_cast<const unsigned char*>(data_.get() + pos_);
++        std::uint64_t value = 0;
++        for (std::size_t i = 0; i < width; ++i) {
++            value |= static_cast<std::uint64_t>(p[i]) << (8 * i);
++        }
++        pos_ += width;
++        return value;
++    }
++    void refill(std::size_t count);
++    std::streamsize fill(char* into, std::size_t size);
++
++    std::istream& source_;
++    std::unique_ptr<char[]> data_;
++    std::size_t pos_ = 0;
++    std::size_t end_ = 0;
+ };
+ 
+ // Little-endian primitive encoding on top of an output stream.
+diff --git a/src/io/snapshot.cpp b/src/io/snapshot.cpp
+index c868c15..e1d1b31 100644
+--- a/src/io/snapshot.cpp
++++ b/src/io/snapshot.cpp
+@@ -1,7 +1,9 @@
+ #include "streambench/snapshot.hpp"
+ 
++#include <algorithm>
+ #include <fstream>
+ #include <limits>
++#include <system_error>
+ 
+ #include "io/byte_stream.hpp"
+ 
+@@ -11,6 +13,8 @@ namespace {
+ 
+ constexpr char kMagic[8] = {'S', 'B', 'S', 'N', 'A', 'P', '0', '1'};
+ constexpr std::uint32_t kVersion = 1;
++constexpr std::uint64_t kHeaderSize = 8 + 4 + 8;
++constexpr std::uint64_t kMinRecordSize = 8 + 2 + 2 + 8 + 4;
+ 
+ void write_string(detail::ByteWriter& writer, const std::string& text) {
+     if (text.size() > std::numeric_limits<std::uint16_t>::max()) {
+@@ -48,8 +52,7 @@ std::vector<Event> read_snapshot(const std::filesystem::path& path) {
+     if (!in) {
+         throw SnapshotError("cannot open " + path.string());
+     }
+-    detail::StreamSource source(in);
+-    detail::ByteReader reader(source);
++    detail::BlockReader reader(in);
+ 
+     for (char expected : kMagic) {
+         if (static_cast<char>(reader.u8()) != expected) {
+@@ -61,15 +64,20 @@ std::vector<Event> read_snapshot(const std::filesystem::path& path) {
+     }
+     std::uint64_t count = reader.u64();
+ 
++    // The count comes from the file and may be damaged: never reserve more
++    // records than the remaining bytes could hold.
++    std::error_code size_error;
++    std::uintmax_t file_size = std::filesystem::file_size(path, size_error);
++    std::uint64_t fits = size_error || file_size < kHeaderSize ? 0 : (file_size - kHeaderSize) / kMinRecordSize;
+     std::vector<Event> events;
++    events.reserve(static_cast<std::size_t>(std::min(count, fits)));
+     for (std::uint64_t i = 0; i < count; ++i) {
+-        Event event;
++        Event& event = events.emplace_back();
+         event.timestamp = reader.i64();
+-        event.key = reader.bytes(reader.u16());
+-        event.category = reader.bytes(reader.u16());
++        reader.bytes(event.key, reader.u16());
++        reader.bytes(event.category, reader.u16());
+         event.value = reader.f64();
+         event.flags = reader.u32();
+-        events.push_back(std::move(event));
+     }
+     if (!reader.at_end()) {
+         throw SnapshotError("unexpected data after the last record");
