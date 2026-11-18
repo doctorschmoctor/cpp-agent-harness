@@ -7,7 +7,7 @@
   "build_machine": "cpph-golden-build",
   "golden_machine": "cpph-golden",
   "guest_user": "cpph",
-  "export_dir": "/Users/radoncic/Desktop/class/cs541/project/vm-images",
+  "export_dir": "../vm-images",
   "apt_snapshot": "20261117T000000Z",
   "apt_packages": {
     "clang": "1:18.0-59~exp2",

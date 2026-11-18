@@ -23,6 +23,7 @@ exec_in()/pull_*()/destroy() steps they are built from. CLI:
       --workspace W --condition-json RR/condition.json --timeout 3600 [--codex-auth ~/.codex/auth.json] -- codex exec ...
   uv run python experiment/vm/runvm.py evaluate --run-dir D --run-id R --task T01 \\
       --candidate D/workspace --out D/score.json [--condition-state-paths .cpph]
+  uv run python experiment/vm/runvm.py refresh-golden           # once per batch, before any run
   uv run python experiment/vm/runvm.py verify [--with-auth]    # fresh VM + verify_isolation.sh
   uv run python experiment/vm/runvm.py time-create [--n 3]      # clone vs import timings
   uv run python experiment/vm/runvm.py gc                       # delete orphaned run/eval VMs
@@ -123,6 +124,13 @@ def machines() -> list[dict]:
     return json.loads(out)
 
 
+def boot_log_lines(name: str) -> int:
+    """Non-empty lines of the machine's console log: 0 for a fresh import that has never
+    booted (clones do not add any); a boot adds systemd's output."""
+    proc = orbctl("logs", name, check=False)
+    return sum(1 for line in proc.stdout.decode(errors="replace").splitlines() if line.strip())
+
+
 def machine_record(name: str) -> dict | None:
     return next((m for m in machines() if m.get("name") == name), None)
 
@@ -130,11 +138,86 @@ def machine_record(name: str) -> dict | None:
 def golden_image() -> dict:
     if not IMAGE_RECORD.exists():
         raise VMError(f"{IMAGE_RECORD} missing; build the golden image first (build_golden.py)")
-    return json.loads(IMAGE_RECORD.read_text())
+    image = json.loads(IMAGE_RECORD.read_text())
+    image["file"] = str(export_dir() / image["file"])  # recorded as a file name inside export_dir
+    return image
 
 
 def lock() -> dict:
     return json.loads(LOCK_PATH.read_text())
+
+
+def export_dir() -> Path:
+    """Where images, build logs, and host state live: ../vm-images next to the repository."""
+    p = Path(lock()["export_dir"])
+    return p if p.is_absolute() else (REPO_ROOT / p).resolve()
+
+
+def refresh_record_path() -> Path:
+    return export_dir() / "golden.refresh.json"
+
+
+def import_golden(image: dict) -> dict:
+    """Replace the golden machine with a fresh import of the image file, after checking the
+    file against its recorded sha256, and record the refresh (outside the repository)."""
+    file, golden = Path(image["file"]), image["golden_machine"]
+    t0 = time.monotonic()
+    if not file.is_file():
+        raise VMError(f"{file} missing; run fetch_golden.py or build_golden.py")
+    sha = sha256_file(file)
+    if sha != image["sha256"]:
+        raise VMError(f"{file} has sha256 {sha}, golden.image.json expects {image['sha256']}")
+    if machine_record(golden) is not None:
+        orbctl("delete", "-f", golden)
+    orbctl("import", "-n", golden, str(file), timeout=1800)
+    rec = machine_record(golden) or {}
+    if rec.get("state") != "stopped":
+        orbctl("stop", golden)
+        rec = machine_record(golden) or {}
+    cfg = rec.get("config", {})
+    if not (cfg.get("isolated") and cfg.get("isolate_network")):
+        orbctl("delete", "-f", golden, check=False)
+        raise VMError(f"imported {golden} lost its isolation settings: {cfg}")
+    record = {"refreshed_at": now(), "image_file": str(file), "image_sha256": sha, "golden_machine": golden,
+              "golden_machine_id": rec.get("id"), "boot_log_lines": boot_log_lines(golden), "config": cfg,
+              "seconds": round(time.monotonic() - t0, 2)}
+    path = refresh_record_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(record, indent=2) + "\n")
+    os.replace(tmp, path)
+    return record
+
+
+def refresh_golden() -> dict:
+    with serial_lock():
+        return import_golden(golden_image())
+
+
+def fresh_golden() -> dict:
+    """The refresh record for the current golden machine; refuse if there is none.
+
+    A refresh re-imports the golden machine from the sha256-checked image file and gives it
+    a new machine id, so a matching id means nothing has replaced the machine since. Run
+    `runvm.py refresh-golden` once at the start of every batch.
+    """
+    image = golden_image()
+    path = refresh_record_path()
+    if not path.exists():
+        raise VMError("no golden refresh recorded; run `runvm.py refresh-golden` first")
+    r = json.loads(path.read_text())
+    rec = machine_record(image["golden_machine"])
+    if r.get("image_sha256") != image["sha256"]:
+        raise VMError("last golden refresh used a different image; run `runvm.py refresh-golden`")
+    if rec is None or rec.get("id") != r.get("golden_machine_id"):
+        raise VMError(f"{image['golden_machine']} is not the machine from the last refresh "
+                      f"({None if rec is None else rec.get('id')} != {r.get('golden_machine_id')}); run `runvm.py refresh-golden`")
+    if rec.get("state") != "stopped":
+        raise VMError(f"{image['golden_machine']} is {rec.get('state')}; it may have changed; run `runvm.py refresh-golden`")
+    # A fresh import has an empty console log; any boot since the refresh leaves systemd output.
+    if boot_log_lines(image["golden_machine"]) != r.get("boot_log_lines"):
+        raise VMError(f"{image['golden_machine']} has booted since the last refresh; run `runvm.py refresh-golden`")
+    return r
 
 
 def host_addresses() -> tuple[list[str], list[str]]:
@@ -184,13 +267,15 @@ def create(run_id: str, run_dir: Path, *, kind: str = "run", cpus: int = DEFAULT
            memory_mib: int = DEFAULT_LIMITS["memory_mib"], source: str = "clone") -> Machine:
     image = golden_image()
     golden = image["golden_machine"]
+    refresh = fresh_golden() if source == "clone" else None
     name = machine_name(kind, run_id)
     if machine_record(name) is not None:
         raise VMError(f"machine {name} already exists; destroy it or run gc")
     m = Machine(name, run_id, kind, run_dir, {
         "run_id": run_id, "kind": kind, "machine": name, "source": source,
         "image": {"file": image["file"], "sha256": image["sha256"], "golden_machine": golden,
-                  "golden_machine_id": image.get("golden_machine_id"), "lock_sha256": image.get("lock_sha256")},
+                  "golden_machine_id": refresh and refresh["golden_machine_id"],
+                  "golden_refreshed_at": refresh and refresh["refreshed_at"], "lock_sha256": image.get("lock_sha256")},
         "limits": {"cpus": cpus, "memory_mib": memory_mib},
         "timestamps": {"create_start": now()}, "durations_s": {}, "execs": [], "transfers": [],
     })
@@ -198,13 +283,6 @@ def create(run_id: str, run_dir: Path, *, kind: str = "run", cpus: int = DEFAULT
     t0 = time.monotonic()
     try:
         if source == "clone":
-            rec = machine_record(golden)
-            if rec is None:
-                raise VMError(f"golden machine {golden} missing; rerun build_golden.py or `orbctl import -n {golden} {image['file']}`")
-            if image.get("golden_machine_id") and rec.get("id") != image["golden_machine_id"]:
-                raise VMError(f"{golden} has id {rec.get('id')}, golden.image.json expects {image['golden_machine_id']}")
-            if rec.get("state") != "stopped":
-                raise VMError(f"{golden} is {rec.get('state')}; it must stay stopped so clones match the exported image")
             orbctl("clone", golden, name)
         elif source == "import":
             orbctl("import", "-n", name, image["file"], timeout=1800)
@@ -272,7 +350,7 @@ def destroy(m: Machine) -> None:
 @contextlib.contextmanager
 def serial_lock() -> Iterator[None]:
     """One VM session at a time on this host (refresh tokens rotate; timing noise)."""
-    path = Path(lock()["export_dir"]) / ".runvm.lock"
+    path = export_dir() / ".runvm.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         try:
@@ -538,6 +616,7 @@ def run_agent(run_id: str, run_dir: Path, *, run_root: Path, workspace: Path, ar
 
     Outputs in run_dir: agent.stdout, agent.stderr, workspace/, codex-home/sessions/, vm.json.
     """
+    fresh_golden()
     run_root, workspace = run_root.resolve(), workspace.resolve()
     needles = secret_needles(codex_auth) if codex_auth else []
     with session(run_id, run_dir, kind="run", cpus=cpus, memory_mib=memory_mib) as m:
@@ -574,6 +653,7 @@ def evaluate(run_id: str, run_dir: Path, *, task: str, candidate: Path, out: Pat
              evaluator: str = "benchmark/private/evaluator/evaluate.py") -> dict:
     """Score one candidate in a fresh evaluator machine. Pushes the repository subset (with the
     private material) and the candidate, runs the evaluator as the guest user, pulls score.json."""
+    fresh_golden()
     repo = f"{GUEST_EVAL_ROOT}/repo"
     cand = f"{GUEST_EVAL_ROOT}/candidate"
     guest_out = f"{GUEST_EVAL_ROOT}/out/score.json"
@@ -786,6 +866,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("time-create")
     p.add_argument("--n", type=int, default=3)
     p.add_argument("--run-dir", type=Path, default=None)
+    sub.add_parser("refresh-golden", help="re-import cpph-golden from the sha256-checked image file (once per batch)")
     sub.add_parser("gc")
     sub.add_parser("list")
     a = ap.parse_args(argv)
@@ -835,11 +916,13 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"score_json": meta["score_json"], "evaluator_exit": meta["evaluator_exit"]}))
             return 0 if meta["score_json"] else 1
         elif a.cmd == "verify":
-            run_dir = a.run_dir or Path(lock()["export_dir"]) / "verify" / datetime.now().strftime("%Y%m%d-%H%M%S")
+            run_dir = a.run_dir or export_dir() / "verify" / datetime.now().strftime("%Y%m%d-%H%M%S")
             return verify(run_dir, with_auth=a.with_auth, condition=a.condition)
         elif a.cmd == "time-create":
-            run_dir = a.run_dir or Path(lock()["export_dir"]) / "timing" / datetime.now().strftime("%Y%m%d-%H%M%S")
+            run_dir = a.run_dir or export_dir() / "timing" / datetime.now().strftime("%Y%m%d-%H%M%S")
             print(json.dumps(time_create(a.n, run_dir), indent=1))
+        elif a.cmd == "refresh-golden":
+            print(json.dumps(refresh_golden(), indent=2))
         elif a.cmd == "gc":
             print(json.dumps({"deleted": gc()}))
         elif a.cmd == "list":

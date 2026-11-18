@@ -9,7 +9,8 @@ guest/provision.sh as root (pinned apt snapshot, checksummed downloads, Codex fr
 with registry integrity checked); write the installed versions to golden.manifest.json;
 stop and export the machine to <export_dir>/cpph-golden-<date>-<lock8>.tar.zst; delete
 the build machine; import the exported file as `cpph-golden` (so the machine runs clone
-from is exactly the file); record file, sha256, and machine id in golden.image.json.
+from is exactly the file; this counts as the first refresh, see runvm.py refresh-golden);
+record file and sha256 in golden.image.json.
 The build log goes to <export_dir>/build-<stamp>.log, outside the repository.
 """
 
@@ -53,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     if f"Version: {lk['orbstack_version']} " not in version:
         print(f"warning: OrbStack is not {lk['orbstack_version']}:\n{version}", file=sys.stderr)
     build, golden = lk["build_machine"], lk["golden_machine"]
-    export_dir = Path(lk["export_dir"])
+    export_dir = runvm.export_dir()
     export_dir.mkdir(parents=True, exist_ok=True)
     for name in (build, golden):
         if runvm.machine_record(name) is not None:
@@ -104,25 +105,19 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         runvm.orbctl("delete", "-f", build, check=False)
 
-    print(f"importing as {golden}")
-    t_imp0 = time.monotonic()
-    runvm.orbctl("import", "-n", golden, str(image), timeout=1800)
-    t_imp = time.monotonic() - t_imp0
-    rec = runvm.machine_record(golden) or {}
-    if rec.get("state") != "stopped":
-        runvm.orbctl("stop", golden)
-        rec = runvm.machine_record(golden) or {}
-    cfg = rec.get("config", {})
-    if not (cfg.get("isolated") and cfg.get("isolate_network")):
-        print(f"imported {golden} is not isolated: {cfg}", file=sys.stderr)
-        return 1
     record = {
         "file": str(image), "sha256": image_sha, "bytes": image.stat().st_size, "built_at": stamp,
-        "lock_sha256": lock_sha, "golden_machine": golden, "golden_machine_id": rec.get("id"),
-        "golden_machine_config": cfg, "build_log": str(log_path),
-        "durations_s": {"create_and_provision": round(t_prov - t0, 1), "export": round(t_export - t_prov, 1),
-                        "import": round(t_imp, 1)},
+        "lock_sha256": lock_sha, "golden_machine": golden, "build_log": str(log_path),
+        "durations_s": {"create_and_provision": round(t_prov - t0, 1), "export": round(t_export - t_prov, 1)},
     }
+    print(f"importing as {golden}")
+    refresh = runvm.import_golden(record)  # also records the first refresh
+    record["file"] = image.name  # golden_image() resolves it inside export_dir
+    record["build_log"] = log_path.name
+    record["release"] = None  # set by hand after uploading; see fetch_golden.py
+    record["golden_machine_id_at_build"] = refresh["golden_machine_id"]
+    record["golden_machine_config"] = refresh["config"]
+    record["durations_s"]["import"] = refresh["seconds"]
     runvm.IMAGE_RECORD.write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, indent=2))
     return 0

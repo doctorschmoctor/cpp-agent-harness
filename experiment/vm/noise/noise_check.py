@@ -34,7 +34,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=20)
     a = ap.parse_args()
-    out_dir = Path(runvm.lock()["export_dir"]) / "noise" / datetime.now().strftime("%Y%m%d-%H%M%S")
+    out_dir = runvm.export_dir() / "noise" / datetime.now().strftime("%Y%m%d-%H%M%S")
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "mb"
         subprocess.run(["clang++", "-std=c++20", "-O2", str(SRC), "-o", str(exe)], check=True)
