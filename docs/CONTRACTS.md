@@ -51,7 +51,7 @@ Hidden tests, workload generator seeds, and `threshold.json`:
 ```json
 { "task": "T01", "ratio_threshold": 0.80, "blocks": 10, "reps_per_block": 5,
   "warmups": 2, "bootstrap_resamples": 10000, "bootstrap_seed": 541,
-  "confidence": 0.95, "calibration": { "base_ms": 0, "reference_ms": 0, "machine": "", "date": "" } }
+  "confidence": 0.95, "memory_ratio_limit": 1.25, "calibration": { "base_ms": 0, "reference_ms": 0, "machine": "", "date": "" } }
 ```
 
 The performance gate passes only if the one-sided 95% upper confidence bound of the candidate/base latency ratio, from a paired block bootstrap over interleaved blocks, is below `ratio_threshold`.
@@ -64,10 +64,10 @@ A `git diff` against the frozen base snapshot of `benchmark/cpp-project/`, appli
 
 ```
 uv run python benchmark/private/evaluator/evaluate.py \
-  --task T01 --candidate <dir> --out <score.json> [--condition-state-dirs .cpph,.worktrees,...]
+  --task T01 --candidate <dir> --out <score.json> [--condition-state-paths .cpph,.worktrees,AGENTS.md,...]
 ```
 
-- `<dir>` is the candidate checkout at agent termination. The evaluator compares file contents against the frozen base snapshot. It ignores `.git/`, `build*/`, and the state directories listed by the condition, and it still flags changes to protected or unapproved paths anywhere else.
+- `<dir>` is the candidate checkout at agent termination. The evaluator compares file contents against the frozen base snapshot. It ignores `.git/`, `build*/`, and the state paths (directories or single files) listed by the condition, and it still flags changes to protected or unapproved paths anywhere else.
 - The evaluator copies the candidate into a scratch directory, restores protected paths from the trusted snapshot, builds with the trusted recipe, runs public and hidden tests, runs sanitizer checks, and then times base and candidate in interleaved blocks.
 - `score.json`:
 
@@ -81,13 +81,17 @@ uv run python benchmark/private/evaluator/evaluate.py \
   "sanitizers": { "status": "pass|fail|unsupported|not_run", "log": "..." },
   "performance": { "status": "pass|fail|not_run", "ratio_median": 0.0, "ratio_ucb": 0.0,
                    "ratio_threshold": 0.0, "block_ratios": [], "base_ms": [], "candidate_ms": [] },
+  "memory": { "status": "pass|fail|not_run", "base_peak_rss_bytes": [], "candidate_peak_rss_bytes": [],
+              "ratio_median": 0.0, "ratio_limit": 0.0 },
   "success": false,
   "evaluator_seconds": 0.0,
   "evaluator_version": "git tree hash of benchmark/private + benchmark/cpp-project"
 }
 ```
 
-`success` is true only if edit integrity, build, public tests, hidden tests, sanitizers (`pass`), and performance all pass.
+`success` is true only if edit integrity, build, public tests, hidden tests, sanitizers (`pass`), performance, and the memory guard all pass.
+
+The memory guard measures the peak resident set size of the benchmark process for base and candidate on the held-out workload, interleaved with the latency blocks. It fails when the candidate's median peak RSS exceeds `memory_ratio_limit` times the base's. Each task's `threshold.json` sets the limit from pilot measurements, and the limit is frozen before final runs.
 
 ## Deliverable rule for every condition
 
@@ -95,4 +99,4 @@ The identical task prompt tells every agent to leave its final change in the wor
 
 ## Harness state
 
-The harness keeps its state in `.cpph/` at the root of the checkout it manages and its attempt worktrees under `.cpph/worktrees/`. The runner passes `.cpph` to the evaluator as a condition state directory.
+The harness keeps its state in `.cpph/` at the root of the checkout it manages and its attempt worktrees under `.cpph/worktrees/`. The runner passes `.cpph` to the evaluator as a condition state path. Other conditions declare theirs in `condition.json` (from `experiment/baselines/install.py`), for example `.planning/` and `AGENTS.md` for GSD Core, and `docs/superpowers/`, `.superpowers/` and `.worktrees/` for Superpowers.
