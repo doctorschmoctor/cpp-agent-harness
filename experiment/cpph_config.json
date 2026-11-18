@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "allowlist": [
+    {
+      "program": "cmake",
+      "deny_args": [
+        "-E",
+        "-P"
+      ]
+    },
+    {
+      "program": "ctest"
+    },
+    {
+      "program": "clang++"
+    },
+    {
+      "program": "valgrind",
+      "wrapper": true
+    },
+    {
+      "program": "heaptrack",
+      "wrapper": true,
+      "value_options": [
+        "-o",
+        "--output"
+      ]
+    },
+    {
+      "program": "heaptrack_print"
+    },
+    {
+      "program": "ms_print"
+    },
+    {
+      "program": "build/**"
+    },
+    {
+      "program": "build-*/**"
+    }
+  ],
+  "snapshot_exclude": [
+    "/.git",
+    ".git",
+    "/.cpph",
+    "/build",
+    "/build-*",
+    "/cmake-build-*",
+    "/.cache",
+    ".DS_Store"
+  ],
+  "configure_args": [
+    "-DCMAKE_BUILD_TYPE=Release"
+  ],
+  "max_timeout_s": 3600,
+  "default_timeout_s": 900,
+  "max_read_lines": 400,
+  "max_search_results": 200,
+  "max_symbol_tus": 64,
+  "max_diff_chars": 200000
+}
