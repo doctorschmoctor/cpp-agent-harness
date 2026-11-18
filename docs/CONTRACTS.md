@@ -19,7 +19,7 @@ Python code uses the root `pyproject.toml` through `uv run`. Ask the coordinator
 
 ## Toolchain
 
-Apple clang 21.0.0 (clang-2100.4.1.1), CMake 4.4.5, C++20, Release builds with the flags fixed in `benchmark/cpp-project/CMakeLists.txt`. Python 3.15 through uv. Record any change in the decision log.
+Linux only. Ubuntu 24.04.5 arm64 golden image (OrbStack): clang 18.1.3 with libstdc++ 13, CMake 3.28.3, make 4.3, valgrind 3.22.0, heaptrack 1.5.0. C++20, Release builds with the flags fixed in `benchmark/cpp-project/CMakeLists.txt`. Python 3.15 through uv. Exact versions: `experiment/vm/golden.manifest.json`. Record any change in the decision log.
 
 ## Task manifest: `benchmark/tasks/<task_id>/task.json`
 
