@@ -70,8 +70,11 @@ Rules (see docs/CONTRACTS.md; extensions are marked "decision"):
       candidate/base ratio must be <= massif_ratio_limit.
    c. Peak RSS backstop: median ru_maxrss (KiB on Linux) of the memprobe
       process, candidate / base <= rss_ratio_limit.
-   heaptrack runs on the candidate for diagnosis only; its heaptrack_print
-   summary (top allocation sites) is stored in the log directory.
+   heaptrack runs once, untimed, on the candidate's Release memprobe for
+   diagnosis only; score.json keeps its totals (allocation calls, temporary
+   allocations, peak heap, leaked bytes). Call-site attribution does not work
+   on this platform (heaptrack 1.5.0 on arm64 under OrbStack records no stack
+   frames), for the evaluator and for agents in every condition alike.
    A candidate process that fails or whose checksum differs fails the guard.
 8. success = integrity pass and build, public tests, hidden tests,
    sanitizers, performance, and memory all "pass".
@@ -424,24 +427,36 @@ def massif_peak(binary: Path, op: str, workload: Path, params: dict, pages: bool
     return {"ok": True, "peak_bytes": parse_massif(out.read_text(), pages), "checksum": checksum}
 
 
-def heaptrack_summary(binary: Path, op: str, workload: Path, params: dict, log_dir: Path) -> str:
-    """Diagnostic only: top allocation sites of the candidate; returns the summary path or a note."""
+HEAPTRACK_TOTALS = {
+    "allocation_calls": r"calls to allocation functions: (\S+)",
+    "temporary_allocations": r"temporary memory allocations: (\S+)",
+    "peak_heap": r"peak heap memory consumption: (\S+)",
+    "leaked": r"total memory leaked: (\S+)",
+}
+
+
+def heaptrack_totals(memprobe: Path, op: str, workload: Path, params: dict, log_dir: Path) -> dict:
+    """Diagnostic only, never gated: heaptrack totals for one untimed run of the candidate's
+    Release memprobe. Call-site attribution does not work on this platform (heaptrack 1.5.0 on
+    arm64 under OrbStack records no stack frames), so only the totals are kept."""
     if shutil.which("heaptrack") is None or shutil.which("heaptrack_print") is None:
-        return "heaptrack not installed"
+        return {"status": "unsupported", "reason": "heaptrack not installed"}
     log_dir.mkdir(parents=True, exist_ok=True)
-    prefix = log_dir / "heaptrack-candidate"
     for old in log_dir.glob("heaptrack-candidate*"):
         old.unlink()
-    res = procs.run(["heaptrack", "-o", prefix, binary, *_bench_args(op, workload, params, 0, 1)], binary.parent,
-                    TIMEOUT["valgrind"])
+    res = procs.run(["heaptrack", "-o", log_dir / "heaptrack-candidate", memprobe,
+                     *_bench_args(op, workload, params, 0, 1)], memprobe.parent, TIMEOUT["valgrind"])
     data = sorted(p for p in log_dir.glob("heaptrack-candidate*") if p.suffix in (".zst", ".gz"))
     if res.returncode != 0 or not data:
-        return f"heaptrack failed (exit {res.returncode})"
-    summary = log_dir / "heaptrack-candidate.txt"
-    printed = procs.run(["heaptrack_print", "-f", data[0], "--print-peaks", "1", "--print-allocators", "1",
-                         "--print-temporary", "1", "-n", "10", "-s", "3"], log_dir, TIMEOUT["valgrind"])
-    summary.write_text(printed.output)
-    return str(summary)
+        return {"status": "fail", "reason": f"heaptrack exited {res.returncode}"}
+    printed = procs.run(["heaptrack_print", "-f", data[0], "--print-peaks", "0", "--print-allocators", "0",
+                         "--print-temporary", "0", "--print-leaks", "0"], log_dir, TIMEOUT["valgrind"])
+    (log_dir / "heaptrack-candidate.txt").write_text(printed.output)
+    totals = {"status": "ok"}
+    for name, pattern in HEAPTRACK_TOTALS.items():
+        found = re.search(pattern, printed.output)
+        totals[name] = found.group(1) if found else None
+    return totals
 
 
 def measure_memory(threshold: dict, workloads: dict, perf_input: Path, memory_input: Path, base_bench: Path,
@@ -453,7 +468,7 @@ def measure_memory(threshold: dict, workloads: dict, perf_input: Path, memory_in
            "rss_ratio_limit": float(threshold.get("rss_ratio_limit", 1.5)),
            "massif_ratio_limit": float(threshold.get("massif_ratio_limit", 1.5)),
            "peak_live_ratio": None, "ratio_median": None, "alloc_count_ratio": None, "alloc_bytes_ratio": None,
-           "stable": None, "massif": None, "heaptrack_summary": None}
+           "stable": None, "massif": None, "heaptrack": None}
     for role in ("base", "candidate"):
         for field in ("peak_live_bytes", "alloc_count", "alloc_bytes", "peak_rss_bytes"):
             mem[f"{role}_{field}"] = []
@@ -538,10 +553,7 @@ def measure_memory(threshold: dict, workloads: dict, perf_input: Path, memory_in
             problems.append("massif: " + massif["reason"])
 
     if external_tools:
-        mem["heaptrack_summary"] = heaptrack_summary(cand_bench, op, memory_input, params, log_dir)
-        summary_path = Path(mem["heaptrack_summary"])
-        if summary_path.is_file():  # also inline, since only score.json may leave the machine
-            mem["heaptrack_summary_text"] = summary_path.read_text(errors="replace")[:8000]
+        mem["heaptrack"] = heaptrack_totals(cand_probe, op, memory_input, params, log_dir)
     mem["status"] = "fail" if problems else "pass"
     mem["reason"] = "; ".join(problems)
     return mem

@@ -69,7 +69,8 @@ UV_ENV = {
 # Never copied to or from the host run directory.
 AUTH_FILES = ("auth.json", "auth.lock")
 EVAL_REPO_PATHS = (".git", "pyproject.toml", "uv.lock", "benchmark")
-EVAL_EXCLUDE = (".venv", "__pycache__", ".pytest_cache", ".DS_Store", "build", "build-*", "cmake-build-*")
+EVAL_EXCLUDE = (".venv", "__pycache__", ".pytest_cache", ".DS_Store", ".cache", "build", "build-*", "cmake-build-*")
+EVAL_LOG_FILE_CAP = 20 * 1024 * 1024  # evaluator log files larger than this stay in the guest
 GUEST_EVAL_ROOT = "/opt/cpph-eval"
 
 
@@ -478,6 +479,24 @@ def pull_file(m: Machine, src: str, dst: Path) -> None:
     dst.write_bytes(data)
 
 
+def pull_dir_capped(m: Machine, src: str, dst: Path, max_file_bytes: int) -> dict:
+    """Copy the regular files under guest directory `src` to `dst`, skipping any file larger than
+    `max_file_bytes`. Returns what was pulled and what was skipped (with sizes)."""
+    listing = guest(m.name, ["find", src, "-type", "f", "-printf", "%s\t%P\n"], user=GUEST_USER).stdout.decode()
+    pulled, skipped = [], []
+    for line in sorted(filter(None, listing.splitlines())):
+        size_text, rel = line.split("\t", 1)
+        size = int(size_text)
+        if rel.startswith("/") or ".." in Path(rel).parts:
+            skipped.append({"path": rel, "bytes": size, "reason": "unsafe path"})
+        elif size > max_file_bytes:
+            skipped.append({"path": rel, "bytes": size, "reason": f"larger than {max_file_bytes} bytes"})
+        else:
+            pull_file(m, f"{src}/{rel}", dst / rel)
+            pulled.append({"path": rel, "bytes": size})
+    return {"dir": str(dst), "pulled": pulled, "skipped": skipped}
+
+
 def push_run_root(m: Machine, run_root: Path) -> dict:
     """Mirror an install.py run root at the same guest path, without any credential file."""
     cond = json.loads((run_root / "condition.json").read_text())
@@ -680,6 +699,9 @@ def evaluate(run_id: str, run_dir: Path, *, task: str, candidate: Path, out: Pat
             m.meta["score_json"] = str(out)
         else:
             m.meta["score_json"] = None
+        guest_logs = f"{GUEST_EVAL_ROOT}/out/score.logs"  # the evaluator's default --log-dir for guest_out
+        if guest(m.name, ["test", "-d", guest_logs], check=False).returncode == 0:
+            m.meta["evaluator_logs"] = pull_dir_capped(m, guest_logs, out.with_suffix(".logs"), EVAL_LOG_FILE_CAP)
         m.meta["evaluator_exit"] = rec["exit_code"]
         m.save()
     return m.meta
