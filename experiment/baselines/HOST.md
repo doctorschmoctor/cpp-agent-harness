@@ -16,7 +16,6 @@ Status: phase 1 inventory, recorded 2026-11-17. No model calls were made. Every 
 | pstack | **port only** (bemoat 0.9.67 of upstream v0.15.9; official pstack has no Codex path) | **official** generated Claude Code tree (v0.15.43) |
 | Superpowers | official Codex plugin's `skills/`, installed skills-only (no hooks lost) | official plugin, including its SessionStart hook |
 | Matt Pocock (3 skills) | official (`agents/openai.yaml` metadata) | official |
-| GSD Core | official installer `--codex` (fewer hooks: only an update check) | official installer `--claude` (19 guard and monitor hooks) |
 
 Recommendation: **use Codex.** It runs every named baseline under one host and one model with an officially documented path, with one exception: pstack has to be the labeled port. Claude Code is the only host where official pstack runs. If the comparison against current official pstack matters more than using an OpenAI model, use Claude Code, or add a separately labeled pstack-on-Claude-Code arm. The plan allows "a clearly labeled separate comparison" but forbids silent substitution. The no-controls versus our-controls comparison is unaffected either way.
 
@@ -26,7 +25,6 @@ Recommendation: **use Codex.** It runs every named baseline under one host and o
 |---|---|
 | Codex CLI | 0.167.0 |
 | Claude Code | 2.1.311 (build 2026-10-26, git `e7d3b836…`) |
-| Node.js / npm | v26.13.1 / 11.20.0 (Homebrew; installed during this inventory, needed by GSD only) |
 | bash | 3.2.57 (`/bin/bash`, used by the Superpowers Claude Code hook) |
 | git | `/usr/bin/git` (Apple) |
 
@@ -51,22 +49,22 @@ Codex 0.167 reads the following, according to the source:
 | Source | Keyed on | How this recipe controls it |
 |---|---|---|
 | `/etc/codex/{config,requirements,managed_config}.toml`, `/etc/codex/skills`, `/etc/codex/rules` | system | `/etc/codex` does not exist on this machine (checked). The `com.openai.codex` managed-preferences domain exists but holds only a UI key (`DockIconCacheRefreshToken`). |
-| `$CODEX_HOME/config.toml`, `AGENTS.md`/`AGENTS.override.md`, `skills/`, `rules/`, `hooks.json`, `memories/`, `sessions/`, `history.jsonl`, `plugins/` | CODEX_HOME | A fresh per-run CODEX_HOME. Only GSD's installer writes a `config.toml`/`hooks.json` there. |
-| **`$HOME/.agents/skills`** and `$HOME/.agents/plugins/marketplace.json` | **HOME, not CODEX_HOME** | A per-run HOME. **This is required.** The user's real `~/.agents/skills` and `~/.codex/skills` contain pstack (`poteto-mode`, `principle-*`, and more), and GSD's Codex installer writes into `$HOME/.agents/skills` and `$HOME/.gsd`. |
+| `$CODEX_HOME/config.toml`, `AGENTS.md`/`AGENTS.override.md`, `skills/`, `rules/`, `hooks.json`, `memories/`, `sessions/`, `history.jsonl`, `plugins/` | CODEX_HOME | A fresh per-run CODEX_HOME. |
+| **`$HOME/.agents/skills`** and `$HOME/.agents/plugins/marketplace.json` | **HOME, not CODEX_HOME** | A per-run HOME. **This is required.** The user's real `~/.agents/skills` and `~/.codex/skills` contain pstack (`poteto-mode`, `principle-*`, and more). |
 | `AGENTS.md` (or override or fallback names) from the project root down to cwd; `.agents/skills` in the same range; `.codex/` project layers | workspace and ancestors up to the nearest `.git` | The workspace is a fresh one-commit Git repo, so the walk stops there. The benchmark snapshot must contain no `AGENTS.md`, `.agents/`, or `.codex/`. Project `.codex/skills` load even in untrusted projects. |
 | Bundled system skills (`imagegen`, `openai-docs`, `review-agent`, `skill-creator`, `skill-installer`) | written into `CODEX_HOME/skills/.system` | `-c skills.bundled.enabled=false` for every condition. |
 | Plugins and connectors (`openai-bundled` marketplace, curated sync of `github.com/openai/plugins`, ChatGPT apps) | CODEX_HOME and network | Disabled for every condition. Every baseline is installed as plain skills. |
 | Memories | CODEX_HOME | Off by default and forced off. |
 | Execpolicy `.rules` | user and project | `--ignore-rules`. |
-| Hooks | per config layer, trust-gated | Only hooks whose hash is trusted in config run. A fresh CODEX_HOME has none, so GSD's Codex hook (an `npm view` update check) does not run. `--dangerously-bypass-hook-trust` is not used. |
+| Hooks | per config layer, trust-gated | Only hooks whose hash is trusted in config run. A fresh CODEX_HOME has none. `--dangerously-bypass-hook-trust` is not used. |
 
-Git identity: the per-run HOME hides `~/.gitconfig`, so `install.py` writes `<run>/home/.gitconfig` with `cpph-agent <cpph-agent@localhost>` for every condition. GSD and Superpowers commit.
+Git identity: the per-run HOME hides `~/.gitconfig`, so `install.py` writes `<run>/home/.gitconfig` with `cpph-agent <cpph-agent@localhost>` for every condition. Superpowers commits.
 
-What remains in context in every condition: Codex's built-in system prompt and tools for the pinned model, the shared task prompt, and the condition's own skills catalog. The catalog is capped at about 2% of the context window (`skills_config.rs:49`). pstack (57 skills) and GSD (72) may be truncated there. **pilot-verify** from the rollout which catalog entries were included. The explicit `$skill` entry is injected in full regardless.
+What remains in context in every condition: Codex's built-in system prompt and tools for the pinned model, the shared task prompt, and the condition's own skills catalog. The catalog is capped at about 2% of the context window (`skills_config.rs:49`). pstack (57 skills) may be truncated there. **pilot-verify** from the rollout which catalog entries were included. The explicit `$skill` entry is injected in full regardless.
 
 ## Clean-room recipe, Claude Code (fallback)
 
-Same per-run HOME and TMPDIR, plus `CLAUDE_CONFIG_DIR=<run>/claude-config`. That relocates every `~/.claude` path, including `.claude.json`, settings, skills, plugins, rules, memory, and transcripts. Environment: `DISABLE_AUTOUPDATER=1 DISABLE_TELEMETRY=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1 CLAUDE_CODE_SUBAGENT_MODEL=<model> CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`. Arguments: `-p --output-format stream-json --verbose --include-hook-events --model <model> --effort <effort> --permission-mode bypassPermissions --strict-mcp-config --disallowedTools "AskUserQuestion WebSearch WebFetch" --max-turns <n>`, plus `--plugin-dir` for pstack and Superpowers. `/Library/Application Support/ClaudeCode/` (managed settings) does not exist on this machine. `--bare` cannot be used, because it skips plugin and settings hooks, which Superpowers and GSD need. The `FORCE` variable (v2.1.257+) overrides explicit `model` parameters and subagent frontmatter, so pstack, Superpowers, and GSD subagents all run the session model. The Claude model and effort for the fallback are **undecided** (`pins.json`).
+Same per-run HOME and TMPDIR, plus `CLAUDE_CONFIG_DIR=<run>/claude-config`. That relocates every `~/.claude` path, including `.claude.json`, settings, skills, plugins, rules, memory, and transcripts. Environment: `DISABLE_AUTOUPDATER=1 DISABLE_TELEMETRY=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1 CLAUDE_CODE_SUBAGENT_MODEL=<model> CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`. Arguments: `-p --output-format stream-json --verbose --include-hook-events --model <model> --effort <effort> --permission-mode bypassPermissions --strict-mcp-config --disallowedTools "AskUserQuestion WebSearch WebFetch" --max-turns <n>`, plus `--plugin-dir` for pstack and Superpowers. `/Library/Application Support/ClaudeCode/` (managed settings) does not exist on this machine. `--bare` cannot be used, because it skips plugin and settings hooks, which Superpowers needs. The `FORCE` variable (v2.1.257+) overrides explicit `model` parameters and subagent frontmatter, so pstack and Superpowers subagents all run the session model. The Claude model and effort for the fallback are **undecided** (`pins.json`).
 
 ## Authentication (user decision: subscription logins)
 
@@ -127,7 +125,7 @@ Codex `--json` has **no skill, hook, or "loaded surface" events**. Activation ev
 
 1. **Rollout** (`codex-home/sessions/**.jsonl`): the injected `<skill><name>…</name><path>…</path>` user fragment for an explicit `$skill` mention, the skills-catalog block (which skills were visible), and `turn_context` (model, effort).
 2. **`--json` items:** `command_execution` items that read `…/.agents/skills/<name>/SKILL.md` or playbook and reference files (model-driven activation), and `collab_tool_call` with `tool: "spawn_agent"` (subagent use, whose threads each have a rollout).
-3. **Workspace artifacts:** `.planning/` (GSD), `docs/superpowers/` and `.superpowers/` (Superpowers), commit messages.
+3. **Workspace artifacts:** `docs/superpowers/` and `.superpowers/` (Superpowers), commit messages.
 
 Per-baseline signals are in each baseline file. Installation alone is never counted as activation. Claude Code adds `system/init.skills|plugins`, `Skill` tool_use blocks, and `hook_started`/`hook_response` events.
 
@@ -141,7 +139,6 @@ Per-baseline signals are in each baseline file. Installation alone is never coun
 
 - `codex exec` has **no max-turns or timeout flag**. The runner enforces the wall-clock limit by killing the process, and the token limit by watching the rollouts. Claude Code has `--max-turns` (main loop only) and `--max-budget-usd` (counts subagents).
 - Subagent model and effort: Claude Code can force them. Codex can only set defaults, so deviations are measured, not prevented.
-- Skills-catalog truncation (Codex, about 2% of context) may hide some pstack and GSD leaf skills from the catalog.
-- Hooks are invisible in Codex `--json`. GSD's only Codex hook is deliberately left untrusted.
+- Skills-catalog truncation (Codex, about 2% of context) may hide some pstack leaf skills from the catalog.
 - Cost figures are estimates at list prices. Subscription billing makes them notional.
 - pstack on Codex is a port. See `pstack.md`.

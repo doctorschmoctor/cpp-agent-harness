@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-for tool in uv git orb node; do
+for tool in uv git orb gh; do
   command -v "$tool" >/dev/null || { echo "missing prerequisite: $tool (see README)"; exit 1; }
 done
 

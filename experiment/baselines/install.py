@@ -2,13 +2,11 @@
 
 The script copies pinned upstream files out of the local baseline cache. It reads
 them from Git objects at the SHA in pins.json, so the cache's working tree state
-does not matter. The one exception is GSD Core: its official installer runs from
-an integrity-checked npm tarball whose gitHead is the pinned tag. The script never
-fetches anything from the network.
+does not matter. The script never fetches anything from the network.
 
 Layout created under --run-root (which must lie outside this repository):
 
-    home/          per-run HOME (Codex reads ~/.agents/skills; GSD writes ~/.gsd)
+    home/          per-run HOME (Codex reads ~/.agents/skills)
     codex-home/    per-run CODEX_HOME            (host = codex)
     claude-config/ per-run CLAUDE_CONFIG_DIR     (host = claude-code)
     tmp/           per-run TMPDIR
@@ -28,7 +26,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import base64
 import hashlib
 import io
 import json
@@ -45,7 +42,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 DEFAULT_CACHE = REPO_ROOT.parent / "baseline-cache"
 PINS_PATH = HERE / "pins.json"
-CONDITIONS = ("none", "pstack", "superpowers", "mattpocock-skills", "gsd-core")
+CONDITIONS = ("none", "pstack", "superpowers", "mattpocock-skills")
 HOSTS = ("codex", "claude-code")
 
 
@@ -99,63 +96,6 @@ def copy_from_git(cache_repo: Path, sha: str, src: str, dst: Path, expected_tree
     if not written:
         raise InstallError(f"nothing copied for {cache_repo.name}:{src}")
     return written
-
-
-def verify_tarball(path: Path, integrity: str) -> None:
-    algo, _, expected = integrity.partition("-")
-    if algo != "sha512":
-        raise InstallError(f"unsupported integrity algorithm {algo}")
-    actual = base64.b64encode(hashlib.sha512(path.read_bytes()).digest()).decode()
-    if actual != expected:
-        raise InstallError(f"{path} integrity mismatch")
-
-
-def node_major() -> int:
-    node = shutil.which("node")
-    if node is None:
-        raise InstallError("GSD Core needs Node.js on PATH; none found")
-    out = subprocess.run([node, "--version"], capture_output=True, text=True, check=True).stdout.strip()
-    match = re.match(r"v(\d+)", out)
-    if not match:
-        raise InstallError(f"cannot parse node version {out!r}")
-    return int(match.group(1))
-
-
-def run_gsd_installer(op: dict, cache: Path, dirs: dict[str, Path], host: str) -> str:
-    tarball = cache / op["tarball"]
-    verify_tarball(tarball, op["integrity"])
-    if node_major() < op["node_min_major"]:
-        raise InstallError(f"GSD Core {op['version']} requires node >= {op['node_min_major']}")
-    unpack = dirs["run_root"] / "upstream" / "gsd-core"
-    if unpack.exists():
-        shutil.rmtree(unpack)
-    unpack.mkdir(parents=True)
-    with tarfile.open(tarball) as tar:
-        tar.extractall(unpack, filter="data")
-    package = unpack / "package"
-    gitHead = json.loads((package / "package.json").read_text()).get("gitHead")
-    if gitHead is not None and gitHead != op["git_head"]:
-        raise InstallError(f"tarball gitHead {gitHead} != pinned {op['git_head']}")
-    env = {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-        "HOME": str(dirs["home"]),
-        "TMPDIR": str(dirs["tmp"]),
-    }
-    if host == "codex":
-        env["CODEX_HOME"] = str(dirs["codex_home"])
-        argv = ["--codex", "--global", "--config-dir", str(dirs["codex_home"])]
-    else:
-        env["CLAUDE_CONFIG_DIR"] = str(dirs["claude_config"])
-        argv = ["--claude", "--global", "--config-dir", str(dirs["claude_config"])]
-    cmd = ["node", str(package / "bin" / "install.js"), *argv, "--no-legacy-cleanup"]
-    proc = subprocess.run(
-        cmd, env=env, cwd=dirs["tmp"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False
-    )
-    log = dirs["run_root"] / "gsd-install.log"
-    log.write_text(proc.stdout + proc.stderr)
-    if proc.returncode != 0:
-        raise InstallError(f"GSD installer exited {proc.returncode}; see {log}")
-    return " ".join(cmd)
 
 
 def sha256(path: Path) -> str:
@@ -235,8 +175,6 @@ def materialize(condition: str, host: str, run_root: Path, cache: Path, codex_au
         for op in variant["install"]:
             if op["kind"] == "git":
                 written += copy_from_git(cache_repo, source["sha"], op["src"], Path(expand(op["dst"], dirs)), op.get("tree"))
-            elif op["kind"] == "gsd-installer":
-                record["installer"] = run_gsd_installer(op, cache, dirs, host)
             else:
                 raise InstallError(f"unknown install op {op['kind']}")
         if source.get("license_path"):

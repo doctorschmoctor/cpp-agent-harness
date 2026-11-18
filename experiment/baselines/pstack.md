@@ -38,7 +38,7 @@ Model configuration: `setup-pstack` (interactive) writes `~/.claude/rules/pstack
 
 - `poteto-mode` Autonomy section: "Just do it ... Always pause for irreversible writes". Nothing in the task is irreversible.
 - `worker.md` (subagents): "Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why."
-- Claude Code adapter: "`AskQuestion` → `AskUserQuestion`. In `-p` mode it is absent, so ask in plain text." The shared unattended clause (HOST.md) tells the agent nobody will answer. pstack is the least interactive of the four packs.
+- Claude Code adapter: "`AskQuestion` → `AskUserQuestion`. In `-p` mode it is absent, so ask in plain text." The shared unattended clause (HOST.md) tells the agent nobody will answer. pstack is the least interactive of the three packs.
 
 ## Activation evidence to look for
 

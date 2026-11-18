@@ -1,18 +1,15 @@
 """Create the pinned baseline cache that install.py reads.
 
 The cache is a sibling of the repository (../baseline-cache). It holds the
-upstream baseline repositories at the SHAs in pins.json and the GSD Core npm
-tarball. Two sources:
+upstream baseline repositories at the SHAs in pins.json. Two sources:
 
     # Default: the archived cache from the repository's GitHub release.
     uv run python experiment/baselines/fetch_cache.py
 
-    # Alternative: clone each upstream repository at its pinned SHA and
-    # download the npm tarball from the registry.
+    # Alternative: clone each upstream repository at its pinned SHA.
     uv run python experiment/baselines/fetch_cache.py --from-upstream
 
-Both paths verify what they fetch: the archive's sha256, each commit SHA, and
-the npm tarball's sha256. install.py verifies pinned tree ids again when it
+Both paths verify what they fetch: the archive's sha256 or each commit SHA. install.py verifies pinned tree ids again when it
 materializes a condition.
 """
 
@@ -25,7 +22,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -36,8 +32,8 @@ PINS = HERE / "pins.json"
 RELEASE = {
     "repo": "doctorschmoctor/cpp-agent-harness",
     "tag": "assets-v1",
-    "asset": "baseline-cache-v1.tar.zst",
-    "sha256": "d625f692a66765d37ddb7ad4ac66ee31f0f593217c47fdb80c0e47b529dc0619",
+    "asset": "baseline-cache-v2.tar.zst",
+    "sha256": "4978b3424c4f5f9f630ebd835954f679d0926ab8c8739331e57f0bd944953d68",
 }
 
 
@@ -81,13 +77,6 @@ def from_upstream(cache: Path) -> None:
             if got != source["sha"]:
                 sys.exit(f"{source['url']}: fetched {got}, pinned {source['sha']}")
             git("-C", str(repo), "checkout", "-q", "--detach", source["sha"])
-            npm = source.get("npm")
-            if npm:
-                dest = cache / "npm" / Path(npm["tarball_url"]).name
-                dest.parent.mkdir(exist_ok=True)
-                urllib.request.urlretrieve(npm["tarball_url"], dest)
-                if sha256_of(dest) != npm["sha256"]:
-                    sys.exit(f"sha256 mismatch for {dest.name}")
             print(f"{baseline['name']}: {source['url']} @ {source['sha'][:12]}")
 
 

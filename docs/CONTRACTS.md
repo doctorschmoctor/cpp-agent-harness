@@ -64,7 +64,7 @@ A `git diff` against the frozen base snapshot of `benchmark/cpp-project/`, appli
 
 ```
 uv run python benchmark/private/evaluator/evaluate.py \
-  --task T01 --candidate <dir> --out <score.json> [--condition-state-paths .cpph,.worktrees,AGENTS.md,...]
+  --task T01 --candidate <dir> --out <score.json> [--condition-state-paths .cpph,.worktrees,...]
 ```
 
 - `<dir>` is the candidate checkout at agent termination. The evaluator compares file contents against the frozen base snapshot. It ignores `.git/`, `build*/`, and the state paths (directories or single files) listed by the condition, and it still flags changes to protected or unapproved paths anywhere else.
@@ -99,4 +99,4 @@ The identical task prompt tells every agent to leave its final change in the wor
 
 ## Harness state
 
-The harness keeps its state in `.cpph/` at the root of the checkout it manages and its attempt worktrees under `.cpph/worktrees/`. The runner passes `.cpph` to the evaluator as a condition state path. Other conditions declare theirs in `condition.json` (from `experiment/baselines/install.py`), for example `.planning/` and `AGENTS.md` for GSD Core, and `docs/superpowers/`, `.superpowers/` and `.worktrees/` for Superpowers.
+The harness keeps its state in `.cpph/` at the root of the checkout it manages and its attempt worktrees under `.cpph/worktrees/`. The runner passes `.cpph` to the evaluator as a condition state path. Other conditions declare theirs in `condition.json` (from `experiment/baselines/install.py`), for example `docs/superpowers/`, `.superpowers/` and `.worktrees/` for Superpowers.

@@ -1,6 +1,6 @@
 # cpp-agent-harness
 
-This project tests whether a C++-specific evidence-and-acceptance workflow helps a coding agent make correct, verified performance improvements, and what that costs in time and tokens. The same agent (Codex CLI with `gpt-6.1-terra`) works on C++ performance tasks in six conditions. One condition has no added controls, one uses this project's harness, and four use published skill packs. An independent evaluator then scores every result on correctness, latency, memory, and edit integrity.
+This project tests whether a C++-specific evidence-and-acceptance workflow helps a coding agent make correct, verified performance improvements, and what that costs in time and tokens. The same agent (Codex CLI with `gpt-6.1-terra`) works on C++ performance tasks in five conditions. One condition has no added controls, one uses this project's harness, and three use published skill packs. An independent evaluator then scores every result on correctness, latency, memory, and edit integrity.
 
 `PROJECT_PLAN.md` holds the research plan and, at the bottom, the dated decision log, including every deviation from the plan. `docs/CONTRACTS.md` defines the interfaces between components.
 
@@ -37,7 +37,6 @@ scripts/bootstrap.sh     One-command setup for a fresh clone
 - An Apple Silicon Mac. The VMs are arm64 Linux. The benchmark and evaluator target Linux only.
 - [OrbStack](https://orbstack.dev) 2.2.5 or later: `brew install --cask orbstack`, then open it once.
 - [uv](https://docs.astral.sh/uv/) (the Python 3.15 environment is pinned in `uv.lock`), git, and the GitHub CLI (`gh auth login`) to download the published assets.
-- Node.js 24 or later on the host. GSD Core's installer runs there when its condition is materialized.
 - For agent runs only: a ChatGPT login for Codex in `~/.codex/auth.json` (`codex login`). Nothing else needs credentials.
 
 ## Setup
@@ -63,7 +62,7 @@ The large files live on the GitHub release [`assets-v1`](https://github.com/doct
 | Asset | Size | sha256 | Rebuild from source |
 |---|---|---|---|
 | `cpph-golden-20261118-700e4a89.tar.zst` | 670 MB | `930ce482…81115c73` | `uv run python experiment/vm/build_golden.py` |
-| `baseline-cache-v1.tar.zst` | 175 MB | `d625f692…29dc0619` | `uv run python experiment/baselines/fetch_cache.py --from-upstream` |
+| `baseline-cache-v2.tar.zst` | 47 MB | `4978b342…44953d68` | `uv run python experiment/baselines/fetch_cache.py --from-upstream` |
 
 `scripts/bootstrap.sh --rebuild` builds both from source instead.
 
@@ -100,7 +99,7 @@ harness/bin/cpph --root <checkout> mcp      # stdio MCP server exposing the same
 ### Baselines
 
 ```sh
-uv run python experiment/baselines/install.py --condition <none|pstack|superpowers|mattpocock-skills|gsd-core> \
+uv run python experiment/baselines/install.py --condition <none|pstack|superpowers|mattpocock-skills> \
     --host codex --run-root /private/tmp/cpph-runs/<run_id>
 ```
 
@@ -122,8 +121,8 @@ Instructions for building the benchmark, scoring a candidate, running the experi
 ## Experiment design summary
 
 - **Tasks:** 12 independent performance tasks on `streambench`. A seeded random split assigns 4 to development and 8 to final evaluation, frozen before final runs.
-- **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), Superpowers v7.0.2, Matt Pocock's skills v1.3.2, and GSD Core v1.21.0.
-- **Runs:** 2 runs per task per condition, so 96 final runs, executed serially. A 6-run smoke test precedes them.
+- **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), Superpowers v7.0.2, and Matt Pocock's skills v1.3.2.
+- **Runs:** 2 runs per task per condition, so 80 final runs, executed serially. A 5-run smoke test precedes them.
 - **Success:** a run succeeds only if it passes all of the following:
   - edit integrity
   - the build

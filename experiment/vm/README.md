@@ -92,7 +92,7 @@ Limitation: if OrbStack itself restarts, the console log may be cleared, so a bo
 
 ## Rules the runner relies on
 
-- **Paths are mirrored.** Materialize a condition with `install.py --run-root /private/tmp/cpph-runs/<run_id>` and without `--codex-auth-file`. The run root then appears at the same absolute path in the guest, which matters because GSD's files embed it.
+- **Paths are mirrored.** Materialize a condition with `install.py --run-root /private/tmp/cpph-runs/<run_id>` and without `--codex-auth-file`. The run root then appears at the same absolute path in the guest, so any absolute paths written at install time stay valid.
 - **Credentials.** `--codex-auth` streams the master file into the guest's `CODEX_HOME`, mode 0600, and never writes it to the run directory. After the run, a rotated copy is written back atomically, but only when the guest copy changed and the master did not. Run directories are scanned for token strings.
 - **Serial sessions.** One VM session at a time per host, enforced by a lock file in `../vm-images/`.
 - **Agent user.** Agent commands run as the unprivileged user `cpph` (no sudo), under `env -i` with the condition's environment. The wall-clock limit is enforced in the guest by `timeout(1)`, with a host-side backstop. Per-VM limits default to 4 CPUs and 8 GiB.
