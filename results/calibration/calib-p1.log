@@ -1,0 +1,381 @@
+OK   original                 perf=fail     ratio_med=0.983 ucb=1.020 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.365 ucb=0.368 mem=pass live=0.439 rss=0.774 hidden=pass san=pass integ=True success=True
+OK   opportunity_fields       perf=pass     ratio_med=0.711 ucb=0.726 mem=pass live=0.988 rss=0.986 hidden=pass san=pass integ=True success=True
+OK   opportunity_numbers      perf=pass     ratio_med=0.797 ucb=0.848 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=1.023 ucb=1.044 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=1.012 ucb=1.044 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=1.015 ucb=1.038 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=1.009 ucb=1.020 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=1.028 ucb=1.047 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=0.995 ucb=1.024 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=0.985 ucb=1.013 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=0.988 ucb=1.051 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=1.031 ucb=1.032 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=1.013 ucb=1.059 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0197322127824664,
+   1.0443734203980268,
+   1.0437661174206057,
+   1.0384780457219123,
+   1.02013619145108,
+   1.0467258943604216,
+   1.0240588094732421,
+   1.013423032733942,
+   1.050638417825735,
+   1.0319481445934138,
+   1.0588763629070799
+  ],
+  "ratio_median": [
+   0.9831136495905618,
+   1.0232496108702227,
+   1.0121984818722303,
+   1.0147221350089999,
+   1.0087352396616467,
+   1.0275584702863716,
+   0.9950142421668495,
+   0.984761999978458,
+   0.988307300737153,
+   1.0306090689940508,
+   1.0133901815262198
+  ]
+ }
+}
+{"task": "T01", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=0.906 ucb=0.992 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.115 ucb=0.118 mem=pass live=0.419 rss=0.706 hidden=pass san=pass integ=True success=True
+OK   opportunity_buffered_source perf=pass     ratio_med=0.481 ucb=0.489 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=1.006 ucb=1.036 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=1.003 ucb=1.012 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=1.007 ucb=1.024 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=0.997 ucb=1.004 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=1.017 ucb=1.031 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=0.996 ucb=1.010 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=0.997 ucb=1.008 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=1.021 ucb=1.068 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=0.996 ucb=1.006 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=0.996 ucb=1.026 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   0.991578975586166,
+   1.0358461631454874,
+   1.011833270248327,
+   1.0236094316029574,
+   1.0035816587374438,
+   1.030801520067781,
+   1.0100182663624913,
+   1.0080036241607115,
+   1.0683346646971705,
+   1.006164288070201,
+   1.0260574864543959
+  ],
+  "ratio_median": [
+   0.90570735005977,
+   1.0062176705819574,
+   1.0031791299793094,
+   1.006861185390774,
+   0.9973314551437809,
+   1.017475333239422,
+   0.995524942581325,
+   0.9966643557719741,
+   1.0212743043991184,
+   0.9956789471131875,
+   0.9964433025531687
+  ]
+ }
+}
+{"task": "T02", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=1.011 ucb=1.058 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.074 ucb=0.077 mem=pass live=0.035 rss=0.470 hidden=pass san=pass integ=True success=True
+OK   opportunity_no_event_copy perf=pass     ratio_med=0.450 ucb=0.447 mem=pass live=0.045 rss=0.476 hidden=pass san=pass integ=True success=True
+OK   opportunity_hash_groups  perf=pass     ratio_med=0.517 ucb=0.567 mem=pass live=1.001 rss=1.001 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=1.004 ucb=1.070 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=1.004 ucb=1.011 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=1.005 ucb=1.030 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=0.999 ucb=1.072 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=1.002 ucb=1.015 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=1.000 ucb=1.023 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=0.994 ucb=1.008 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=0.991 ucb=0.999 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=1.006 ucb=1.038 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=1.006 ucb=1.035 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0579902569397346,
+   1.0695574899790183,
+   1.0107293977357512,
+   1.029560331522898,
+   1.0724840674739533,
+   1.014721782929823,
+   1.022787954887898,
+   1.0080881327180446,
+   0.9992929640936693,
+   1.0378863931412285,
+   1.035198183055703
+  ],
+  "ratio_median": [
+   1.0108098689579896,
+   1.0037845488968316,
+   1.0039429669607274,
+   1.0052849151993395,
+   0.9991101808188376,
+   1.0015192778128537,
+   0.9996932188268396,
+   0.9943015419115723,
+   0.9913960678531888,
+   1.0057047833774453,
+   1.0064636079935445
+  ]
+ }
+}
+{"task": "T04", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=0.996 ucb=1.013 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.046 ucb=0.050 mem=pass live=0.398 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   opportunity_key_lists    perf=pass     ratio_med=0.039 ucb=0.040 mem=pass live=1.030 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=1.007 ucb=1.035 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=1.000 ucb=1.013 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=1.000 ucb=1.002 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=0.995 ucb=1.049 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=0.961 ucb=0.986 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=1.004 ucb=1.009 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=1.031 ucb=1.079 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=1.001 ucb=1.007 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=1.002 ucb=1.014 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=1.011 ucb=1.055 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0132891034881093,
+   1.0354771991696277,
+   1.0133889252603512,
+   1.0018694555644025,
+   1.0486823165438552,
+   0.9861609790761455,
+   1.0092257147340729,
+   1.0794970988092338,
+   1.0072062018114234,
+   1.0136203631146323,
+   1.054762249117266
+  ],
+  "ratio_median": [
+   0.9959022081261562,
+   1.0066652053883067,
+   0.9998783965297959,
+   0.9995373413511752,
+   0.9954802078795044,
+   0.9612719234484883,
+   1.0042767975381321,
+   1.0313954387892146,
+   1.0008678271834652,
+   1.0024424368746847,
+   1.0109433174222848
+  ]
+ }
+}
+{"task": "T05", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=1.000 ucb=1.004 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.050 ucb=0.050 mem=pass live=1.072 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   opportunity_sorted_window perf=pass     ratio_med=0.101 ucb=0.101 mem=pass live=1.149 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=0.997 ucb=0.998 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=0.999 ucb=1.015 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=1.001 ucb=1.001 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=1.001 ucb=1.024 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=1.001 ucb=1.002 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=1.001 ucb=1.002 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=0.999 ucb=1.001 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=1.002 ucb=1.018 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=1.005 ucb=1.032 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=0.998 ucb=0.996 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0039924378863754,
+   0.998381377098361,
+   1.0150682752995466,
+   1.001272871576305,
+   1.0244795188791667,
+   1.0015655315334853,
+   1.0018588987404389,
+   1.0010201564660153,
+   1.017657185490436,
+   1.0315342096114537,
+   0.9959836344174301
+  ],
+  "ratio_median": [
+   1.000026790778381,
+   0.9967587251742582,
+   0.9988422249311373,
+   1.0006660722606846,
+   1.0012142963462078,
+   1.0014643830448648,
+   1.0014919819519164,
+   0.9991057208302334,
+   1.0016349998375262,
+   1.0048506862346733,
+   0.9977682420648555
+  ]
+ }
+}
+{"task": "T06", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=1.008 ucb=1.043 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.235 ucb=0.237 mem=pass live=0.492 rss=0.944 hidden=pass san=pass integ=True success=True
+OK   opportunity_const_ref    perf=pass     ratio_med=0.346 ucb=0.349 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   opportunity_inline_lambda perf=pass     ratio_med=0.320 ucb=0.328 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=0.989 ucb=1.002 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=0.998 ucb=1.018 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=1.011 ucb=1.021 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=0.999 ucb=1.015 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=0.998 ucb=1.008 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=1.004 ucb=1.015 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=1.015 ucb=1.025 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=1.010 ucb=1.061 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=0.999 ucb=1.035 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=0.999 ucb=1.015 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0431717145994968,
+   1.0019256475020053,
+   1.0175086306342984,
+   1.0206515724980838,
+   1.0148802737909735,
+   1.00778127124491,
+   1.0153068870177648,
+   1.0249041069275548,
+   1.0613099687360972,
+   1.0347581343270473,
+   1.014716254926343
+  ],
+  "ratio_median": [
+   1.0082278729484515,
+   0.9893847188051248,
+   0.9978762082177126,
+   1.0113787972046895,
+   0.9988044629044563,
+   0.9976441302393895,
+   1.0040681345237705,
+   1.0145085142877845,
+   1.0102884710814943,
+   0.9993342192543314,
+   0.9988092511646631
+  ]
+ }
+}
+{"task": "T07", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=0.993 ucb=1.036 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.126 ucb=0.134 mem=pass live=0.440 rss=0.599 hidden=pass san=pass integ=True success=True
+OK   opportunity_index_set    perf=pass     ratio_med=0.468 ucb=0.500 mem=pass live=0.752 rss=0.728 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=1.001 ucb=1.070 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=0.997 ucb=1.026 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=0.988 ucb=0.992 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=0.994 ucb=1.029 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=1.024 ucb=1.068 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=0.997 ucb=1.001 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=0.996 ucb=1.001 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=0.975 ucb=0.996 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=0.989 ucb=0.999 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=0.999 ucb=1.001 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0364400297786651,
+   1.0697350323451082,
+   1.026009407239624,
+   0.9924770282945936,
+   1.0286558275700612,
+   1.068442423771195,
+   1.0007132418722096,
+   1.0006338718634402,
+   0.9962840813514919,
+   0.9988119278897165,
+   1.0012008157154784
+  ],
+  "ratio_median": [
+   0.9929029610612756,
+   1.001268959319587,
+   0.9970249219196338,
+   0.9879572630030558,
+   0.9942480847869233,
+   1.0237311366048738,
+   0.9967812974875703,
+   0.9961156263943928,
+   0.9754781653495737,
+   0.9892864773670988,
+   0.998597968191351
+  ]
+ }
+}
+{"task": "T08", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=1.002 ucb=1.007 mem=pass live=1.000 rss=1.000 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.029 ucb=0.031 mem=pass live=0.271 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   opportunity_index        perf=pass     ratio_med=0.079 ucb=0.085 mem=pass live=1.005 rss=1.000 hidden=pass san=pass integ=True success=True
+OK   unchanged_repeat_1       perf=fail     ratio_med=1.007 ucb=1.011 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_2       perf=fail     ratio_med=0.994 ucb=0.997 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_3       perf=fail     ratio_med=0.998 ucb=1.003 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_4       perf=fail     ratio_med=0.997 ucb=1.000 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_5       perf=fail     ratio_med=0.998 ucb=1.005 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_6       perf=fail     ratio_med=1.008 ucb=1.021 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_7       perf=fail     ratio_med=1.002 ucb=1.005 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_8       perf=fail     ratio_med=0.986 ucb=1.003 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_9       perf=fail     ratio_med=1.001 ucb=1.014 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+OK   unchanged_repeat_10      perf=fail     ratio_med=0.982 ucb=0.992 mem=not_run live=- rss=- hidden=not_run san=not_run integ=True success=None
+{
+ "all_expectations_met": true,
+ "false_positive": {
+  "runs": 11,
+  "performance_passes": 0,
+  "ratio_ucb": [
+   1.0070771791098707,
+   1.0108799759398481,
+   0.9973825983342705,
+   1.0025503549022714,
+   1.0001704780421252,
+   1.0054485308622412,
+   1.0205280517199993,
+   1.0048253252011814,
+   1.0029256191835796,
+   1.0136617692057788,
+   0.9923968710934101
+  ],
+  "ratio_median": [
+   1.0016740471721746,
+   1.0073573255759065,
+   0.9937769629411084,
+   0.9982953333076621,
+   0.99676848618214,
+   0.9976851075546561,
+   1.008120240376091,
+   1.0016504859031226,
+   0.9863215396000745,
+   1.0008835351762893,
+   0.9823025563690844
+  ]
+ }
+}
+{"task": "T10", "all_expectations_met": true}
+OK   original                 perf=fail     ratio_med=1.003 ucb=1.029 mem=pass live=1.000 rss=1.001 hidden=pass san=pass integ=True success=False
+OK   reference                perf=pass     ratio_med=0.252 ucb=0.254 mem=pass live=0.425 rss=0.870 hidden=pass san=pass integ=True success=True

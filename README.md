@@ -11,8 +11,10 @@ This project tests whether a C++-specific evidence-and-acceptance workflow helps
 | Harness (`cpph` CLI, MCP server, `cpp-perf` skill) | Done. 37 tests pass on macOS and Linux. |
 | Baseline inventory and pinned installs | Done. Pins are in `experiment/baselines/pins.json`. |
 | Per-run VM infrastructure and golden image | Done. 54 isolation checks pass. |
-| C++ benchmark (`streambench`, 12 tasks, evaluator) | In progress |
-| Experiment runner, token accounting, analysis | Not started |
+| C++ benchmark (`streambench`, evaluator) | Done. 9 tasks built: T01 (development, smoke test) and 8 final tasks. Latency thresholds calibrated in scoring VMs (`results/calibration/`); hashes in `benchmark/private/manifest.json`. |
+| Experiment runner and token accounting (`experiment/run.py`) | Done. Tested end to end with the fake agent only. Settings and hashes frozen in `experiment/FREEZE.json`. |
+| Agent runs (smoke test, final batch) | Not started. Waiting for the owners' go-ahead. |
+| Analysis | Not started |
 | Paper (`report/`) | Not started |
 
 ## Repository layout
@@ -114,15 +116,50 @@ uv run python experiment/vm/runvm.py run ...          # one agent run in a fresh
 uv run python experiment/vm/runvm.py evaluate ...     # one evaluation in a fresh VM
 ```
 
-### Benchmark and experiment
+### Benchmark
 
-Instructions for building the benchmark, scoring a candidate, running the experiment matrix, and regenerating the paper will be added here as those components land.
+Every score comes from the independent evaluator in a fresh golden-image VM. Run `refresh-golden` once at the start of every batch.
+
+```sh
+# Score one candidate checkout in a fresh scoring VM; writes D/score.json
+uv run python experiment/vm/runvm.py evaluate --run-dir D --run-id R --task T02 \
+    --candidate <checkout> --out D/score.json [--condition-state-paths .cpph]
+
+# Re-check a task's gates: original fails, reference passes, broken/tampered/memory-hungry candidates are rejected
+uv run python benchmark/private/validate_task.py T02 --vm [--fp-repeats 10]
+# Timing calibration as frozen: timing gates only, every task, serial scoring VMs
+uv run python benchmark/private/validate_task.py --all --vm --timing --fp-repeats 10
+uv run python scripts/calibration_report.py --write-thresholds
+
+# Generator versions, seeds, workload and file hashes
+uv run python benchmark/private/make_manifest.py [--check]
+```
+
+Without `--vm`, `validate_task.py` and `benchmark/private/evaluator/evaluate.py` run on the local Linux machine. Use this for development only; it is not the scoring environment. The calibration rule is in `benchmark/private/CALIBRATION.md`, and its data is in `results/calibration/`.
+
+### Experiment
+
+`experiment/PROTOCOL.md` states the runner's predeclared rules. Real agent runs use the owners' Codex login and start only with `--confirmed-by-owner`. Without the flag, the runner prints the schedule and exits.
+
+```sh
+uv run python experiment/run.py freeze            # record hashes and final settings in experiment/FREEZE.json
+uv run python experiment/run.py check-freeze      # compare the current tree with FREEZE.json
+
+uv run python experiment/run.py smoke --dry-run                 # T01 x 5 conditions x 1: schedule and prompts
+uv run python experiment/run.py smoke --confirmed-by-owner      # real runs
+uv run python experiment/run.py final --dry-run                 # 8 final tasks x 5 conditions x 2
+uv run python experiment/run.py final --confirmed-by-owner      # refuses to start if FREEZE.json does not match
+
+uv run python experiment/run.py rescore --batch <name>          # score attempts that lack a score
+```
+
+Results go to `results/<batch>/`. Test-only `--fake-agent MODE` runs make no model calls and go to `results/fake-*`.
 
 ## Experiment design summary
 
-- **Tasks:** 12 independent performance tasks on `streambench`. A seeded random split assigns 4 to development and 8 to final evaluation, frozen before final runs.
+- **Tasks:** 9 built performance tasks on `streambench`, with a fixed split: T01 for the smoke test, and 8 final tasks (T02, T04, T05, T06, T07, T08, T10, T11). The design catalog has 12; T03, T09, and T12 were not built (decision log).
 - **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), Superpowers v7.0.2, and Matt Pocock's skills v1.3.2.
-- **Runs:** 2 runs per task per condition, so 80 final runs, executed serially. A 5-run smoke test precedes them.
+- **Runs:** 2 runs per task per condition, so 80 final runs, executed serially. A 5-run smoke test (T01, 1 per condition) precedes them.
 - **Success:** a run succeeds only if it passes all of the following:
   - edit integrity
   - the build

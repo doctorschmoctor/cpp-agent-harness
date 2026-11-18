@@ -78,6 +78,13 @@ Rules (see docs/CONTRACTS.md; extensions are marked "decision"):
    A candidate process that fails or whose checksum differs fails the guard.
 8. success = integrity pass and build, public tests, hidden tests,
    sanitizers, performance, and memory all "pass".
+9. --perf-only (calibration only, decision 2026-11-17): edit integrity, the
+   trusted build, the public tests, and the full interleaved timing run;
+   hidden tests, sanitizers, valgrind, and the memory guards (tracker,
+   massif, RSS, heaptrack) are skipped and stay "not_run". score.json says
+   "mode": "perf-only" and "success": null; it is never a valid score.
+   validate_task.py uses it only for unchanged-candidate repeats, whose tree
+   equals the base.
 """
 
 from __future__ import annotations
@@ -646,7 +653,8 @@ def evaluator_version() -> str:
 
 
 def evaluate(task_id: str, candidate: Path, state_paths=(), keep_scratch: bool = False,
-             run_perf: bool = True, run_sanitizer_checks: bool = True, log_dir: Path | None = None) -> dict:
+             run_perf: bool = True, run_sanitizer_checks: bool = True, log_dir: Path | None = None,
+             perf_only: bool = False) -> dict:
     started = time.monotonic()
     task, threshold, workloads = load_task(task_id)
     rules = treeops.PathRules(task["allowed_paths"])
@@ -673,6 +681,8 @@ def evaluate(task_id: str, candidate: Path, state_paths=(), keep_scratch: bool =
     }
     if log_dir is not None:
         score["log_dir"] = str(log_dir)
+    if perf_only:
+        score["mode"] = "perf-only"
     if not run_perf or not run_sanitizer_checks:
         score["evaluator_options"] = {"performance": run_perf, "sanitizers": run_sanitizer_checks,
                                       "note": "development run; not a valid score"}
@@ -689,10 +699,11 @@ def evaluate(task_id: str, candidate: Path, state_paths=(), keep_scratch: bool =
         if ok:
             ok_tests, test_log = run_steps([task["public_test"]], src, TIMEOUT["test"])
             score["public_tests"] = {"status": "pass" if ok_tests else "fail", "log": _clip(test_log)}
-            hidden = run_hidden(task_id, src, src / "build", scratch / "hidden", "full")
-            score["hidden_tests"] = {"status": hidden["status"], "failed": hidden.get("failed", []),
-                                     "log": hidden["log"]}
-            if run_sanitizer_checks:
+            if not perf_only:
+                hidden = run_hidden(task_id, src, src / "build", scratch / "hidden", "full")
+                score["hidden_tests"] = {"status": hidden["status"], "failed": hidden.get("failed", []),
+                                         "log": hidden["log"]}
+            if run_sanitizer_checks and not perf_only:
                 score["sanitizers"] = run_sanitizers(task_id, base_src, src, scratch / "checks")
             bench_rel = shlex.split(task["public_bench"])[0]
             cand_bin, base_bin = (src / bench_rel).resolve(), (base_src / bench_rel).resolve()
@@ -701,9 +712,10 @@ def evaluate(task_id: str, candidate: Path, state_paths=(), keep_scratch: bool =
                 score["memory"].update(status="fail", reason="memory probe missing")
             else:
                 perf_input = make_workload(task_id, workloads, "perf")
-                memory_input = make_workload(task_id, workloads, "memory")
-                score["memory"] = measure_memory(threshold, workloads, perf_input, memory_input, base_bin, cand_bin,
-                                                 logs)
+                if not perf_only:
+                    memory_input = make_workload(task_id, workloads, "memory")
+                    score["memory"] = measure_memory(threshold, workloads, perf_input, memory_input, base_bin,
+                                                     cand_bin, logs)
                 if run_perf:
                     score["performance"] = measure(threshold, workloads, perf_input, base_bin, cand_bin)
     finally:
@@ -712,7 +724,7 @@ def evaluate(task_id: str, candidate: Path, state_paths=(), keep_scratch: bool =
         else:
             shutil.rmtree(scratch, ignore_errors=True)
 
-    score["success"] = bool(
+    score["success"] = None if perf_only else bool(
         score["edit_integrity"]["pass"]
         and all(score[k]["status"] == "pass"
                 for k in ("build", "public_tests", "hidden_tests", "sanitizers", "performance", "memory")))
@@ -733,14 +745,19 @@ def main(argv=None) -> int:
     parser.add_argument("--keep-scratch", action="store_true")
     parser.add_argument("--no-perf", action="store_true", help="development only: skip timing")
     parser.add_argument("--no-sanitizers", action="store_true", help="development only: skip sanitizer checks")
+    parser.add_argument("--perf-only", action="store_true",
+                        help="calibration only: integrity, build, public tests, and timing; success is null")
     args = parser.parse_args(argv)
+    if args.perf_only and args.no_perf:
+        parser.error("--perf-only and --no-perf exclude each other")
     state_paths = [d.strip().strip("/") for d in args.state_paths.split(",") if d.strip().strip("/")]
     if not args.candidate.is_dir():
         parser.error(f"candidate {args.candidate} is not a directory")
     log_dir = (args.log_dir or args.out.with_suffix(".logs")).resolve()
     try:
         score = evaluate(args.task, args.candidate.resolve(), state_paths, args.keep_scratch,
-                         run_perf=not args.no_perf, run_sanitizer_checks=not args.no_sanitizers, log_dir=log_dir)
+                         run_perf=not args.no_perf, run_sanitizer_checks=not args.no_sanitizers, log_dir=log_dir,
+                         perf_only=args.perf_only)
         code = 0
     except EvaluatorError as exc:
         score = {"task": args.task, "success": False, "evaluator_error": str(exc)}

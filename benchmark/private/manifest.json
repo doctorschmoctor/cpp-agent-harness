@@ -1,0 +1,187 @@
+{
+  "base_project": {
+    "tree_sha256": "9246c9c9b5c310ef981c10e0f0759ce5fc5150638f4f8a65551f7a024d918597",
+    "git_tree": "b1d9275df764cac7e5d4b739855f54f336b78517",
+    "files": 65
+  },
+  "generators": {
+    "public": {
+      "path": "cpp-project/tools/gen/streambench_gen.cpp",
+      "sha256": "6a5f406a48d4fe02545bf72ee551648ac6c471567d9e86405f6c040331fce1e6",
+      "version": "streambench_gen 1.0"
+    },
+    "private": {
+      "path": "private/gen/eventgen.py",
+      "sha256": "13bf6cf311032cb7a017bc194aac862935f699689bc5e37f61d10f81cffbd856",
+      "version": "eventgen 1.1"
+    }
+  },
+  "evaluator": {
+    "private/evaluator/evaluate.py": "b66a499f3bc8840be68f51b8814e420a07bcc9bfaf65ba49cd0bd40f01d95601",
+    "private/evaluator/procs.py": "afa3b01ddf705c4cfd4739b843f897bdf4213314f89e1dfd8edd123cae10333b",
+    "private/evaluator/stats.py": "694088f21d633c0986db2464aa8853018d9178b2800b5939ed1636c5da3dd4cb",
+    "private/evaluator/tests/conftest.py": "5f0e4a29be3d7e129589c25fcdd06edf86d0a6df564281e341b19a57f6900f00",
+    "private/evaluator/tests/test_eventgen.py": "d3ef15245fbac8ac8cc4ae506d8f2a4908838d93565983151d528d0a8a1800d8",
+    "private/evaluator/tests/test_measure.py": "a047e4d61ecc79b0cb6d30be7c980ce970f2d4fb6b95ad21128f1eeb0ece800d",
+    "private/evaluator/tests/test_procs.py": "8e1fe68665dad8a111a2016cc431bd24309d47004225c9a69df884c55062e1d7",
+    "private/evaluator/tests/test_stats.py": "ccc8e9db5041496d9a92eab5c94597475c7c9717b70e5b15ec4925ca3947d3e2",
+    "private/evaluator/tests/test_t01_reference.py": "f54228dcc13b770e96e60b791429fc830ac825af6afa34955d606f0394f940fa",
+    "private/evaluator/tests/test_treeops.py": "1b935bd2de41503279ab4b1bdf6ffd117b523318e745ad21df2727c5f8663422",
+    "private/evaluator/treeops.py": "bd88687a3ac853cedee834810fa6083fc59bc1d75e61940b6cf480b5cd2f3701"
+  },
+  "tasks": {
+    "T01": {
+      "public": {
+        "tasks/T01/statement.md": "f07e0dc9c334140bf729d70ab3b74c5b7a8ea8d761e31fc9ce3ceb2904f1b08a",
+        "tasks/T01/task.json": "4bf19b331d3a90b9aaeb10bc660cf10e5a55f3f82fe9ac61c40eb091b0a1d690"
+      },
+      "private": {
+        "private/tasks/T01/gates.py": "a903f8797943550fb16aba2c279b658b2db3b7e49487a25aed1903a1b24092fd",
+        "private/tasks/T01/hidden.py": "810c468e9e3765f93cb755cf38222a9af458c75aa3ad2fc2aff16b2e3eef365e",
+        "private/tasks/T01/probe.cpp": "3ebc1f0419ff36a66413d11bb24e9ae58d996ce483ba8b91d118492435d571dd",
+        "private/tasks/T01/reference_parser.py": "2485b1df14e58568214685dffaf44e994122bae5a3d3ebe08961ffbd3886a23e",
+        "private/tasks/T01/threshold.json": "c9425c398cb6799f7a7ba3872d0c49e5cd7fa4e55f4dfcd630231442209c2c2a",
+        "private/tasks/T01/workloads.json": "384b9f6354276a2f75ff0415bb77c65061189da28757e44c2ee467bc3cc751c0"
+      },
+      "seeds": {
+        "perf": 9152026117,
+        "hidden_tests": 4119382023,
+        "memory": 7302026117
+      },
+      "workload_sha256": {
+        "perf": "1ca9ca9abc07a84d04c4998301ab30ed995f7cc038e5cfaa441550f17c8254e2",
+        "memory": "0cceac6801b8adb37eb76e7bfaff02b0e24a8861a084d8bea2ed539bceb0fd4d"
+      },
+      "reference_patch_sha256": "3fb780ba1736237903a17e3767c989322bd23cb9abdd304861bb5fdc4167eed2"
+    },
+    "T02": {
+      "public": {
+        "tasks/T02/statement.md": "4670d43f7d6b8add60cf6dad652488a33a28eca41f05f3e7ab25c1e22bcae4b2",
+        "tasks/T02/task.json": "f67485a218738918922098e27e37ccbeba454e29713db67bf07bd7693371469c"
+      },
+      "private": {
+        "private/tasks/T02/gates.py": "2e34d2152b796da679f1d76d8a7b63ccd3a710b78f89f28c173602009b0bd6d5",
+        "private/tasks/T02/hidden.py": "58f0fd7f47ed66ee3bb33e3635b9d515ce8c7315184e4595db8bdce7f30e4494",
+        "private/tasks/T02/probe.cpp": "76613174900b6ba41045d0bc50287056f188d76aa0627b91970b6a031d387901",
+        "private/tasks/T02/reference_snapshot.py": "89c7561d8a7f33ed2b2533aa6d0b50edc5d383f7a30098741603adaabe115892",
+        "private/tasks/T02/threshold.json": "1b14a5d751e82175ead44964b873f0af9285f2c77a1fae15ce00101d81f908ab",
+        "private/tasks/T02/workloads.json": "52281e5ab61f308ca8bfd4144a7077794c8843d1eb911cebbf1941a46c05f42b"
+      },
+      "seeds": {
+        "perf": 2152026117,
+        "hidden_tests": 2119382023,
+        "memory": 2302026117
+      },
+      "workload_sha256": {
+        "perf": "91c84a46ebf8b9f7c68dbd78ac0a72e5e79fb28855dc6bf6719a9a2fe7bc1920",
+        "memory": "d78bdc2f94c72ef4434acef2cc1704961574d4bddbe8e8c5fd461016c42f5593"
+      },
+      "reference_patch_sha256": "fc626c3e7f0c4d0b02edd6bce9fd114c8f533c7c58685c20ff588b0ca67f1312"
+    },
+    "T05": {
+      "public": {
+        "tasks/T05/statement.md": "c2291fc61902d10d078d4bc0a64ed0eec1eb4043e0ceb2203adbe9081f1cfd07",
+        "tasks/T05/task.json": "f07ae34b9f702abce5d032e5ff84ed96b5b75d03354c44e64511d9bdb6d5b6c3"
+      },
+      "private": {
+        "private/tasks/T05/NOTES.md": "ed6ba8e37cf1ccc6fe28e527431b2014c4be062361e65a2322ee869417afc32a",
+        "private/tasks/T05/gates.py": "2d19be441afd93036c30633c505ce12697f6692a5a42f171ecfbe651026bd46a",
+        "private/tasks/T05/hidden.py": "c55940e9a7c3fa16e55108b3059e55eaa8b45434acfbf4b1643390b92267dca1",
+        "private/tasks/T05/probe.cpp": "89cec18ecdf5677ab583ef03959203c2a761139eef02692c405758bf135b8d64",
+        "private/tasks/T05/reference_rolling.py": "38da5361c252a8ea70e72491ca3d50d0d5447cbc406cf6a2dafa2f47d88069d4",
+        "private/tasks/T05/threshold.json": "4ad34bad2bb26e21e40aefd3412b08d460f6b43f99388ed805ebbde14d54ad3a",
+        "private/tasks/T05/workloads.json": "a705060ccadce014d6aea4930738e6627917d7e31d2ca8fb7fee8f35485100e7"
+      },
+      "seeds": {
+        "perf": 5052026117,
+        "hidden_tests": 5119382023,
+        "memory": 5302026117
+      },
+      "workload_sha256": {
+        "perf": "55dee6dfe8b4195334ae385dbde0d00bf4f503334af34d6e4ef4fca27fdf5698",
+        "memory": "1798de2d8879525c324d45eb03f386280d6be5c9b798b899a17f6c019a3cda84"
+      },
+      "reference_patch_sha256": "273613183f9812b1552e164e6d39c36db2b312c2cf84e0561ca21a6d7969a1e8"
+    },
+    "T06": {
+      "public": {
+        "tasks/T06/statement.md": "a7c95d962946ae1d73f6d1ef2680caed49495e0ce44e29614ae57c9f97edf594",
+        "tasks/T06/task.json": "154328db9e6e4c7eaea7136ef5c26534380390aba2a138f73456379ad2164773"
+      },
+      "private": {
+        "private/tasks/T06/NOTES.md": "2da5a7ad862ad40f3de07e1b04af6eca0933af0a5b8bb9632d514eb03a7223be",
+        "private/tasks/T06/gates.py": "ce6118edb930d50b3a8fa5695e8e056a550d982b7249bc490b1317d7383432a9",
+        "private/tasks/T06/hidden.py": "0e3253550eb2b54a34193cd386f4c7e52af1de6bf0fb7fd594c005a9345909a4",
+        "private/tasks/T06/probe.cpp": "c8f297ffc0695a6d8754af5c344ae5046dcf4e5b116a060c10fe673117ad21b0",
+        "private/tasks/T06/reference_detect.py": "8c169cf110bf60d4c9308654325bef4f057b5c76bfb11e94456931dff9072378",
+        "private/tasks/T06/threshold.json": "b98277b8c4701f330ecff8ecb643ca608ed3958a66cf6ea3f574fe3a9fc98fd4",
+        "private/tasks/T06/workloads.json": "63e997e6852ecd832375148214625e42980884a7bd484d33620029dd4fbf35ed"
+      },
+      "seeds": {
+        "perf": 6052026117,
+        "hidden_tests": 6119382023,
+        "memory": 6302026117
+      },
+      "workload_sha256": {
+        "perf": "d8a95c4fac9acfa324737f45c52bd4339c01fc995180707b375498d306306027",
+        "memory": "e338b8ca7587dee910eaa618916ba09a8dea7d3105074c1c90b888b9c2d2b5e0"
+      },
+      "reference_patch_sha256": "9656efe5335f3315585dd2a52f0abaedd90f991a526a980a4d5a19c94e7a86af"
+    },
+    "T07": {
+      "public": {
+        "tasks/T07/statement.md": "646fc04ff47b88b9496531c65f1021e4c43cad1e7d04ad4c0ec6ed3acafdcf45",
+        "tasks/T07/task.json": "0d88f704cfb3da6c997185658e67a48506447ff129542ecd62da8e145465fcac"
+      },
+      "private": {
+        "private/tasks/T07/gates.py": "2bebf5416de4a33ea0a3d628fbcf72d4fc493629922c4a4b5f1dc47711ff5f7d",
+        "private/tasks/T07/hidden.py": "06ff5a1f0b07a645d33e195b09d03937a827ae0b8b585ebc9ced18cba721fa73",
+        "private/tasks/T07/probe.cpp": "4ad6e8ac7404970997ec9676200e9c1e6f84a41596aa9e9e88d757407096bbe7",
+        "private/tasks/T07/reference_order.py": "394bd3edf4965ac0ef3ea9135681a75b2a4fede189bc999443ca48fbde5416ca",
+        "private/tasks/T07/threshold.json": "64f150b01e46054409f34c76c2261cdfc0827277e29958821d31a122189557ff",
+        "private/tasks/T07/workloads.json": "b4289f0d0fba975061193af5bd157bfde706003c0484ff8aed5d327ca919fea4"
+      },
+      "seeds": {
+        "perf": 7112026117,
+        "hidden_tests": 3071920261,
+        "memory": 7122026117
+      },
+      "workload_sha256": {
+        "perf": "85de322db3783444c7b4393b15e62debb776152aa6c5278ad124fa217d649189",
+        "memory": "f9d9757b1dcb0b3c0e46aeca42b03bd7c9e24b346e11cb64dbb153aebaf17597"
+      },
+      "reference_patch_sha256": "7bc93cd76faea03b8c0ee5b9801f2db1c3bd0f5d57154b7ef88229cce0a5db34"
+    },
+    "T08": {
+      "public": {
+        "tasks/T08/statement.md": "1247694c5b891c68b9237d1a914f84eadb2802c2c199dac8079a2baa7dfa37e7",
+        "tasks/T08/task.json": "ded82c6efdea2c4b6f50f3a2d52cacea384091864567016618ac057231973366"
+      },
+      "private": {
+        "private/tasks/T08/hidden.py": "049967f85ee6e3363c9f14762395854cacbd5e8a59ce412e9ae7702b9a507e53",
+        "private/tasks/T08/probe.cpp": "6441a2ac8f81d9981e7e9c127edadcabda999d9b933b984c4c10d1d3f1d5bec0",
+        "private/tasks/T08/reference_dedup.py": "ce630bff8f5763aed4d66799e898ac4934d4432822c43a2bbdff808a04defef8",
+        "private/tasks/T08/threshold.json": "a1061fd7fd6f57e76426459baa7541a68f75f2fa4ec49fc9897f8a737137ac41",
+        "private/tasks/T08/workloads.json": "0e098fa0c8988189c19306574730e2f08e4bd982d57166a7057dcced623ab40a"
+      },
+      "seeds": {
+        "perf": 8112026117,
+        "hidden_tests": 4082026331,
+        "memory": 8122026117
+      },
+      "workload_sha256": {
+        "perf": "e3bcf44c2eb30b307e1ccc6c7c0bc7feaacd0c8ae83b5aa1d1755187218714e9",
+        "memory": "1da667cbd9123508c4697e36a9276a1cc3950d514792ec2d9101bbb339fc5e2d"
+      },
+      "reference_patch_sha256": "b10960ec6f372f151e2e4c6a1f4a8b96a65add8d592367dc11e7eefcd1b3d72e"
+    }
+  },
+  "toolchain": {
+    "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "cmake": "cmake version 3.28.3",
+    "valgrind": "valgrind-3.22.0",
+    "heaptrack": "heaptrack 1.5.0",
+    "python": "3.15.2",
+    "platform": "linux"
+  }
+}

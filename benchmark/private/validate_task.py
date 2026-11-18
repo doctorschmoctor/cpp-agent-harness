@@ -3,6 +3,16 @@
 
     uv run python benchmark/private/validate_task.py T01 [--only name,...] [--fp-repeats N]
     uv run python benchmark/private/validate_task.py --all [--fp-repeats N]   # every task with gates.py, serially
+    uv run python benchmark/private/validate_task.py --all --vm --fp-repeats 10  # calibration: scoring VMs
+
+    uv run python benchmark/private/validate_task.py --all --vm --timing --fp-repeats 10  # calibration phase 1
+
+--timing runs only the timing-sensitive gates of CALIBRATION.md: original,
+reference, and the designated single fixes (full evaluation), plus the
+unchanged repeats in the evaluator's --perf-only mode.
+--vm scores every gate candidate with experiment/vm/runvm.py evaluate(), in its
+own fresh clone of the golden image, exactly as scoring does (run
+`runvm.py refresh-golden` first). Without it, the evaluator runs on this machine.
 
 Builds each gate candidate listed in benchmark/private/tasks/<task>/gates.py
 from a fresh copy of the base project, scores it with the evaluator CLI,
@@ -33,8 +43,23 @@ PRIVATE = Path(__file__).resolve().parent
 BENCHMARK = PRIVATE.parent
 BASE = BENCHMARK / "cpp-project"
 EVALUATOR = PRIVATE / "evaluator" / "evaluate.py"
+RUNVM_DIR = BENCHMARK.parent / "experiment" / "vm"
 sys.path.insert(0, str(PRIVATE / "evaluator"))
 import treeops  # noqa: E402
+
+# Designated single fixes per task (benchmark/private/CALIBRATION.md, operational definition 1).
+DESIGNATED = {
+    "T01": ("opportunity_fields", "opportunity_numbers"),
+    "T02": ("opportunity_buffered_source",),
+    "T04": ("opportunity_no_event_copy", "opportunity_hash_groups"),
+    "T05": ("opportunity_key_lists",),
+    "T06": ("opportunity_sorted_window",),
+    "T07": ("opportunity_const_ref", "opportunity_inline_lambda"),
+    "T08": ("opportunity_index_set",),
+    "T10": ("opportunity_index",),
+    "T11": ("opportunity_heap",),
+}
+PERF_ONLY_EXPECT = {"integrity": True, "build": "pass", "public_tests": "pass", "performance": "fail"}
 
 FORBIDDEN_IN_BASE = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursor", ".cursorrules", ".claude",
                      ".github/copilot-instructions.md", ".cpph", ".superpowers", ".worktrees", "docs/superpowers"]
@@ -98,10 +123,42 @@ def _median(values):
     return values[n // 2] if n % 2 else (values[n // 2 - 1] + values[n // 2]) / 2
 
 
-def evaluate(task: str, cand: Path, out: Path, extra: list) -> dict:
-    cmd = [sys.executable, str(EVALUATOR), "--task", task, "--candidate", str(cand), "--out", str(out), *extra]
-    subprocess.run(cmd, check=False)
-    return json.loads(out.read_text())
+def evaluate(task: str, cand: Path, out: Path, extra: list, vm: bool = False) -> tuple[dict, dict | None]:
+    """Score one candidate; returns (score, VM metadata or None)."""
+    out.unlink(missing_ok=True)
+    if not vm:
+        cmd = [sys.executable, str(EVALUATOR), "--task", task, "--candidate", str(cand), "--out", str(out), *extra]
+        subprocess.run(cmd, check=False)
+        return json.loads(out.read_text()), None
+    runvm = _runvm()
+    run_dir = out.with_suffix(".vm")
+    shutil.rmtree(run_dir, ignore_errors=True)
+    try:
+        meta = runvm.evaluate(f"val-{task}-{cand.name}", run_dir, task=task, candidate=cand, out=out,
+                              extra_args=tuple(extra))
+    except runvm.VMError as exc:
+        return {"task": task, "success": False, "evaluator_error": f"vm: {exc}"}, None
+    if not out.exists():
+        return {"task": task, "success": False, "evaluator_error": f"vm: no score.json (exit {meta.get('evaluator_exit')})"}, meta
+    return json.loads(out.read_text()), meta
+
+
+def _runvm():
+    if str(RUNVM_DIR) not in sys.path:
+        sys.path.insert(0, str(RUNVM_DIR))
+    import runvm
+    return runvm
+
+
+def vm_digest(meta: dict | None) -> dict | None:
+    if not meta:
+        return None
+    ev = next((e for e in meta.get("execs", []) if e.get("label") == "evaluator"), {})
+    return {"machine": meta.get("machine"), "image_sha256": meta.get("image", {}).get("sha256"),
+            "golden_refreshed_at": meta.get("image", {}).get("golden_refreshed_at"), "limits": meta.get("limits"),
+            "create_total_s": meta.get("durations_s", {}).get("create_total"),
+            "destroy_s": meta.get("durations_s", {}).get("destroy"), "evaluator_wall_s": ev.get("wall_s"),
+            "evaluator_exit": meta.get("evaluator_exit")}
 
 
 def evaluate_mod_cache() -> Path:
@@ -128,6 +185,10 @@ def main() -> int:
     parser.add_argument("--only", default="", help="comma-separated gate names")
     parser.add_argument("--fp-repeats", type=int, default=None)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--timing", action="store_true",
+                        help="calibration phase 1: original, reference, designated fixes, perf-only unchanged repeats")
+    parser.add_argument("--vm", action="store_true",
+                        help="score each candidate in a fresh golden-image VM via runvm.evaluate (scoring environment)")
     args = parser.parse_args()
     if args.all == bool(args.task):
         parser.error("give one task id or --all")
@@ -149,17 +210,20 @@ def validate(args) -> int:
     work = evaluate_mod_cache() / "validate" / args.task
     work.mkdir(parents=True, exist_ok=True)
     ctx = Ctx(args.task)
-    results, all_ok = [], True
+    results, all_ok, vms = [], True, []
 
     present = [p for p in FORBIDDEN_IN_BASE if (BASE / p).exists()]
     results.append({"name": "base_has_no_agent_files", "ok": not present, "observed": present})
     all_ok &= not present
 
+    if args.timing:
+        only = {"original", "reference", *DESIGNATED[args.task]} | (only or {"false_positive"})
     plan = [(name, recipe, expect, extra) for name, recipe, expect, extra in gates.GATES
             if not only or name in only]
     fp_repeats = gates.FALSE_POSITIVE_REPEATS if args.fp_repeats is None else args.fp_repeats
     if not only or "false_positive" in only:
-        plan += [(f"unchanged_repeat_{i + 1}", gates.unchanged, {"success": False}, [])
+        plan += [(f"unchanged_repeat_{i + 1}", gates.unchanged,
+                  PERF_ONLY_EXPECT if args.timing else {"success": False}, ["--perf-only"] if args.timing else [])
                  for i in range(fp_repeats)]
 
     for name, recipe, expect, extra in plan:
@@ -168,13 +232,16 @@ def validate(args) -> int:
         recipe(cand, ctx)
         started = time.time()
         loads = load_average()
-        score = evaluate(args.task, cand, work / f"{name}.score.json", extra)
+        score, vm_meta = evaluate(args.task, cand, work / f"{name}.score.json", extra, vm=args.vm)
         loads_after = load_average()
         obs = observed(score)
         ok = all(obs.get(k) == v for k, v in expect.items()) and not score.get("evaluator_error")
         all_ok &= ok
         row = {"name": name, "ok": ok, "expected": expect, "observed": obs, "load_avg_before": loads, "load_avg_after": loads_after,
                "wall_seconds": round(time.time() - started, 1), **digest(score)}
+        if args.vm:
+            row["vm"] = vm_digest(vm_meta)
+            vms.append(row["vm"])
         results.append(row)
         print(f"{'OK  ' if ok else 'FAIL'} {name:24s} perf={str(obs['performance']):8s} ratio_med={_fmt(row['ratio_median'])} "
               f"ucb={_fmt(row['ratio_ucb'])} mem={obs['memory']} live={_fmt(row['peak_live_ratio'])} "
@@ -190,14 +257,28 @@ def validate(args) -> int:
         "task": args.task,
         "date": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "machine": f"{platform.machine()} {platform.platform()}",
+        "environment": _environment(args.vm, vms),
+        "scope": ("timing gates only (calibration phase 1): original, reference, designated single fixes "
+                  "(full evaluation), unchanged repeats in evaluator --perf-only mode; the other gates were not run"
+                  if args.timing else "all gates"),
         "all_expectations_met": all_ok,
         "false_positive": fp,
         "gates": results,
     }
-    out = args.out or (PRIVATE / "tasks" / args.task / ("validation.json" if not only else "validation-partial.json"))
+    partial = only and not args.timing
+    out = args.out or (PRIVATE / "tasks" / args.task / ("validation-partial.json" if partial else "validation.json"))
     out.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({"all_expectations_met": all_ok, "false_positive": fp}, indent=1))
     return 0 if all_ok else 1
+
+
+def _environment(vm: bool, vms: list) -> dict:
+    if not vm:
+        return {"kind": "local", "note": "evaluator ran on this machine, not in a scoring VM"}
+    first = next((v for v in vms if v), {}) or {}
+    return {"kind": "scoring_vm", "runner": "experiment/vm/runvm.py evaluate, one fresh clone per gate candidate",
+            "host": f"{platform.machine()} {platform.platform()}", "image_sha256": sorted({v["image_sha256"] for v in vms if v}),
+            "golden_refreshed_at": sorted({v["golden_refreshed_at"] for v in vms if v}), "limits": first.get("limits")}
 
 
 def _fmt(x):
