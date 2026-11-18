@@ -20,7 +20,7 @@ CLAUDE_CODE_OAUTH_TOKEN in the environment at launch.
 
 Usage:
     uv run python experiment/baselines/install.py --condition superpowers \
-        --host codex --run-root /private/tmp/cpph-runs/<run_id> [--codex-auth-file ~/.codex/auth.json]
+        --host codex --run-root /var/tmp/cpph-runs/<run_id> [--codex-auth-file ~/.codex/auth.json]
 """
 
 from __future__ import annotations

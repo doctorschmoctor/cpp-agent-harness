@@ -29,7 +29,7 @@ Recommendation: **use Codex.** It runs every named baseline under one host and o
 
 ## Clean-room recipe, Codex (primary)
 
-Each run gets fresh directories from `install.py` (outside the repository, e.g. `/private/tmp/cpph-runs/<run_id>/`). The runner launches with a scrubbed environment:
+Each run gets fresh directories from `install.py` (outside the repository, e.g. `/var/tmp/cpph-runs/<run_id>/`). The runner launches with a scrubbed environment:
 
 ```
 env -i PATH=/opt/homebrew/bin:/usr/bin:/bin HOME=<run>/home CODEX_HOME=<run>/codex-home TMPDIR=<run>/tmp \
@@ -117,7 +117,7 @@ Runner rule: classify a run as an **infrastructure failure** (eligible for the p
 
 ## Sandbox and private evaluator material
 
-Superseded by the per-run VM decision (see the decision log in `PROJECT_PLAN.md` and `experiment/vm/README.md`). Every run executes in a fresh isolated OrbStack VM that contains only the workspace and the condition's own files. Evaluator-private material, the repository, the baseline cache, and the owner's real `~/.codex`, `~/.claude`, and `~/.agents` never enter run VMs, so no deny-read rules are needed. Inside the VM, Codex keeps `--sandbox workspace-write` with the `.git` override above.
+Superseded by the per-run VM decision (see the decision log in `PROJECT_PLAN.md` and `experiment/vm/README.md`). Every run executes in a fresh isolated container (OrbStack VMs on the Mac originally; Incus containers on shift-01 since 2026-11-18) that contains only the workspace and the condition's own files. Evaluator-private material, the repository, the baseline cache, and the owner's real `~/.codex`, `~/.claude`, and `~/.agents` never enter run containers, so no deny-read rules are needed. Inside the container, Codex keeps `--sandbox workspace-write` with the `.git` override above.
 
 ## Verifying activation from the trace
 

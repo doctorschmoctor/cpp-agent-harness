@@ -19,7 +19,7 @@ Python code uses the root `pyproject.toml` through `uv run`. Ask the coordinator
 
 ## Toolchain
 
-Linux only. Ubuntu 24.04.5 arm64 golden image (OrbStack): clang 18.1.3 with libstdc++ 13, CMake 3.28.3, make 4.3, valgrind 3.22.0, heaptrack 1.5.0. C++20, Release builds with the flags fixed in `benchmark/cpp-project/CMakeLists.txt`. Python 3.15 through uv. Exact versions: `experiment/vm/golden.manifest.json`. Record any change in the decision log.
+Linux only. Ubuntu 24.04.5 x86-64 golden image (Incus containers on shift-01; the earlier arm64 OrbStack image is on branch `archive/orbstack-calibration`): clang 18.1.3 with libstdc++ 13, CMake 3.28.3, make 4.3, valgrind 3.22.0, heaptrack 1.5.0. C++20, Release builds with the flags fixed in `benchmark/cpp-project/CMakeLists.txt`. Python 3.15 through uv. Exact versions: `experiment/vm/golden.manifest.json`. Record any change in the decision log.
 
 ## Task manifest: `benchmark/tasks/<task_id>/task.json`
 
