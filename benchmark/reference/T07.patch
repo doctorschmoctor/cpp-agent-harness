@@ -1,0 +1,116 @@
+diff --git a/include/streambench/event.hpp b/include/streambench/event.hpp
+index b7e0a70..3f9e070 100644
+--- a/include/streambench/event.hpp
++++ b/include/streambench/event.hpp
+@@ -17,6 +17,6 @@ struct Event {
+ };
+ 
+ // Canonical event order: by timestamp, then by key (byte-wise).
+-bool event_before(Event lhs, Event rhs);
++bool event_before(const Event& lhs, const Event& rhs);
+ 
+ }  // namespace streambench
+diff --git a/src/core/event.cpp b/src/core/event.cpp
+index cc580c7..da81daf 100644
+--- a/src/core/event.cpp
++++ b/src/core/event.cpp
+@@ -2,7 +2,7 @@
+ 
+ namespace streambench {
+ 
+-bool event_before(Event lhs, Event rhs) {
++bool event_before(const Event& lhs, const Event& rhs) {
+     if (lhs.timestamp != rhs.timestamp) {
+         return lhs.timestamp < rhs.timestamp;
+     }
+diff --git a/src/order/sort.cpp b/src/order/sort.cpp
+index 562af58..a571851 100644
+--- a/src/order/sort.cpp
++++ b/src/order/sort.cpp
+@@ -1,11 +1,85 @@
+ #include "streambench/order.hpp"
+ 
+ #include <algorithm>
++#include <cstdint>
++#include <string_view>
++#include <unordered_map>
++#include <utility>
+ 
+ namespace streambench {
+ 
++namespace {
++
++// One sort record per event: the event's timestamp, the rank of its key
++// among the distinct keys, and its input position (which makes the order
++// total, so an unstable sort of the records is stable for the events).
++struct SortRecord {
++    std::int64_t timestamp;
++    std::uint32_t key_rank;
++    std::uint32_t index;
++};
++
++bool record_before(const SortRecord& a, const SortRecord& b) {
++    if (a.timestamp != b.timestamp) return a.timestamp < b.timestamp;
++    if (a.key_rank != b.key_rank) return a.key_rank < b.key_rank;
++    return a.index < b.index;
++}
++
++// Rank of every event's key in byte-wise key order.
++std::vector<std::uint32_t> key_ranks(const std::vector<Event>& events) {
++    std::unordered_map<std::string_view, std::uint32_t> ids;
++    std::vector<std::string_view> distinct;
++    std::vector<std::uint32_t> id_of(events.size());
++    for (std::size_t i = 0; i < events.size(); ++i) {
++        auto [it, inserted] = ids.try_emplace(events[i].key, static_cast<std::uint32_t>(distinct.size()));
++        if (inserted) distinct.push_back(events[i].key);
++        id_of[i] = it->second;
++    }
++    std::vector<std::uint32_t> by_key(distinct.size());
++    for (std::uint32_t i = 0; i < by_key.size(); ++i) by_key[i] = i;
++    std::sort(by_key.begin(), by_key.end(),
++              [&](std::uint32_t a, std::uint32_t b) { return distinct[a] < distinct[b]; });
++    std::vector<std::uint32_t> rank(distinct.size());
++    for (std::uint32_t r = 0; r < by_key.size(); ++r) rank[by_key[r]] = r;
++    for (std::uint32_t& id : id_of) id = rank[id];
++    return id_of;
++}
++
++}  // namespace
++
+ void sort_events(std::vector<Event>& events) {
+-    std::stable_sort(events.begin(), events.end(), event_before);
++    const std::size_t n = events.size();
++    if (n < 2) return;
++    if (n > UINT32_MAX) {
++        std::stable_sort(events.begin(), events.end(), event_before);
++        return;
++    }
++    std::vector<SortRecord> records(n);
++    {
++        std::vector<std::uint32_t> ranks = key_ranks(events);
++        for (std::size_t i = 0; i < n; ++i) {
++            records[i] = {events[i].timestamp, ranks[i], static_cast<std::uint32_t>(i)};
++        }
++    }
++    std::sort(records.begin(), records.end(), record_before);
++
++    // Apply the permutation in place: position i receives input event
++    // records[i].index. Done positions are marked by setting index to i.
++    for (std::size_t start = 0; start < n; ++start) {
++        if (records[start].index == start) continue;
++        Event held = std::move(events[start]);
++        std::size_t to = start;
++        while (true) {
++            std::size_t from = records[to].index;
++            records[to].index = static_cast<std::uint32_t>(to);
++            if (from == start) {
++                events[to] = std::move(held);
++                break;
++            }
++            events[to] = std::move(events[from]);
++            to = from;
++        }
++    }
+ }
+ 
+ }  // namespace streambench

@@ -1,0 +1,40 @@
+{
+  "task": "T07",
+  "op": "sort",
+  "perf": {
+    "kind": "csv",
+    "seed": 7112026117,
+    "spec": {
+      "events": 1000000,
+      "keys": 20000,
+      "skew": 1.4,
+      "key_styles": {"short": 3, "medium": 3, "long": 3, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "step": 4,
+      "jitter_rate": 0.5,
+      "jitter_span": 1000000,
+      "header": true
+    },
+    "params": {}
+  },
+  "hidden_tests": {
+    "seed": 3071920261
+  },
+  "memory": {
+    "kind": "csv",
+    "seed": 7122026117,
+    "spec": {
+      "events": 60000,
+      "keys": 3000,
+      "skew": 1.4,
+      "key_styles": {"short": 3, "medium": 3, "long": 3, "utf8": 1},
+      "value_styles": {"fixed": 4, "sci": 2, "int": 1, "repr": 3},
+      "step": 4,
+      "jitter_rate": 0.5,
+      "jitter_span": 1000000,
+      "header": true
+    },
+    "params": {}
+  },
+  "_comment": "perf: held-out latency workload (also used for the allocation tracker and RSS): timestamps 0-8 us apart, so ties are common, and half the events displaced by up to 1 s (late and early arrivals). 30% of keys are longer than the small-string buffer. memory: reduced held-out workload for valgrind massif. Needs eventgen jitter_rate/jitter_span."
+}

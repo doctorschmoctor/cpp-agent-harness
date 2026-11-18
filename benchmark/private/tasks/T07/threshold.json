@@ -1,0 +1,39 @@
+{
+  "task": "T07",
+  "ratio_threshold": 0.75,
+  "blocks": 10,
+  "reps_per_block": 5,
+  "warmups": 2,
+  "min_valid_blocks": 8,
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 541,
+  "confidence": 0.95,
+  "memory_ratio_limit": 1.25,
+  "rss_ratio_limit": 1.5,
+  "massif_ratio_limit": 1.5,
+  "memory_runs": 3,
+  "calibration": {
+    "base_ms": 818.8,
+    "reference_ms": 195.9,
+    "reference_ratio_median": 0.237,
+    "reference_ratio_ucb": 0.241,
+    "single_fix_ucb": {
+      "const_ref_signature": 0.321,
+      "inline_lambda": 0.318,
+      "index_sort_by_value": 1.593
+    },
+    "unchanged_ucb": [
+      1.043,
+      1.101,
+      1.033,
+      1.063,
+      1.021
+    ],
+    "base_peak_live_bytes": 44000086,
+    "reference_peak_live_bytes": 21650312,
+    "machine": "dev VM tb-dev-c: OrbStack Ubuntu 24.04 arm64 (not the golden image), clang 18.1.3, 11 vCPU shared with four other agents",
+    "load_avg_1m": "4.7 to 23.4 during the run",
+    "date": "2026-11-17",
+    "status": "provisional: contended host; recalibrate serially in the scoring VM before freezing"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "T07",
+  "title": "Speed up sorting events",
+  "split": "final",
+  "statement": "statement.md",
+  "allowed_paths": ["src/order/**", "src/core/**", "include/streambench/order.hpp", "include/streambench/event.hpp"],
+  "build": ["cmake -S . -B build -DCMAKE_BUILD_TYPE=Release", "cmake --build build -j"],
+  "public_test": "ctest --test-dir build --output-on-failure",
+  "public_workload": "./build/tools/gen/streambench_gen --events 500000 --keys 5000 --seed 7 --step 10 --disorder 0.3 --key-style mixed --output build/sort-workload.csv",
+  "public_bench": "./build/bench/streambench_bench --op sort --input build/sort-workload.csv",
+  "public_memprobe": "./build/bench/streambench_memprobe --op sort --input build/sort-workload.csv --warmup 0 --reps 1",
+  "operation": "streambench::sort_events(std::vector<Event>&) on events already in memory",
+  "workload": "Held-out set of 1,000,000 events (private generator, seed in benchmark/private): timestamps a few microseconds apart with frequent ties, half of the events displaced by up to one second, 20,000 keys of mixed shape and length (about a third longer than the small-string buffer, some UTF-8).",
+  "objective": "Median wall time of one sort_events call on the held-out workload, lower is better; peak live heap during the call must not exceed the original's by more than the task's memory limit"
+}
