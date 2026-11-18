@@ -34,7 +34,7 @@ experiment/run.py        Experiment runner (experiment/runlib/), protocol in exp
 experiment/baselines/    Baseline pins, documentation, cache fetcher, and per-condition installer
 experiment/vm/           Golden image recipe, per-run container lifecycle (runvm.py), isolation checks
 experiment/vm/host/      One-time host setup: Incus, host firewall, host layout (host.json)
-scripts/                 bootstrap.sh, run_batch.sh (tmux), calibration_report.py, harness_tests_in_golden.sh
+scripts/                 bootstrap.sh, run_batch.sh (systemd user service), calibration_report.py, harness_tests_in_golden.sh
 ```
 
 ## Requirements
@@ -150,7 +150,7 @@ Without `--vm`, `validate_task.py` and `benchmark/private/evaluator/evaluate.py`
 
 ### Experiment
 
-Real agent runs use the owners' Codex login and start only with `--confirmed-by-owner`. Without the flag, the runner prints the schedule and exits. Run batches in tmux with `scripts/run_batch.sh`, which keeps a log in `../batch-logs/` and sends an ntfy message when the command exits.
+Real agent runs use the owners' Codex login and start only with `--confirmed-by-owner`. Without the flag, the runner prints the schedule and exits. Run batches with `scripts/run_batch.sh`, which starts them as systemd user services (they survive disconnects, logouts with lingering enabled, and the end of the session that started them), keeps a log in `../batch-logs/`, and sends an ntfy message when the command exits. Check one with `systemctl --user status cpph-<name>`; stop it with `systemctl --user stop cpph-<name>`.
 
 ```sh
 uv run python experiment/run.py freeze            # record hashes and final settings in experiment/FREEZE.json
