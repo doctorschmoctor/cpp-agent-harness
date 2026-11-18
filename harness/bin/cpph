@@ -1,0 +1,11 @@
+#!/bin/sh
+# Run the cpph CLI from anywhere (e.g. inside an agent workspace outside this repo).
+# Uses this repository's locked environment; the managed checkout is found from the
+# current directory, --root, or $CPPH_ROOT.
+HARNESS_DIR=$(cd "$(dirname "$0")/.." && pwd)
+REPO_DIR=$(dirname "$HARNESS_DIR")
+export PYTHONPATH="$HARNESS_DIR${PYTHONPATH:+:$PYTHONPATH}"
+if [ -x "$REPO_DIR/.venv/bin/python" ]; then
+  exec "$REPO_DIR/.venv/bin/python" -P -m cpph "$@"
+fi
+exec uv run --quiet --frozen --project "$REPO_DIR" python -P -m cpph "$@"
