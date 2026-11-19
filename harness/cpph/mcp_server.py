@@ -78,6 +78,11 @@ def build_server(root_arg: str | None) -> MCPServer:
         return call(lambda h: h.exec(argv, where=where))
 
     @server.tool()
+    def profile(argv: list[str]) -> dict:
+        """Profile an allowlisted program under callgrind in the attempt worktree; in-scope functions ranked by own cost (inclusive minus in-scope callees), compared with the previous profile of the same command. Not evidence."""
+        return call(lambda h: h.profile(argv))
+
+    @server.tool()
     def diff() -> dict:
         """Unified diff of the attempt against its base, with the snapshot hash. Required before review_record."""
         return call(lambda h: h.diff())

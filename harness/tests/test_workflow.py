@@ -335,3 +335,8 @@ def test_wrapper_commands_check_the_wrapped_program(tmp_path):
     exe.write_text("")
     if shutil.which("heaptrack"):
         assert check_allowed(["heaptrack", "-o", "out", "build/app"], tmp_path, allow).endswith("heaptrack")
+    if shutil.which("valgrind"):
+        assert check_allowed(["valgrind", "--tool=callgrind", "--callgrind-out-file=build/cg.out", "build/app"],
+                             tmp_path, allow).endswith("valgrind")
+    if shutil.which("callgrind_annotate"):
+        assert check_allowed(["callgrind_annotate", "build/cg.out"], tmp_path, allow).endswith("callgrind_annotate")

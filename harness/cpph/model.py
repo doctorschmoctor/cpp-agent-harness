@@ -55,6 +55,7 @@ DEFAULT_CONFIG: dict = {
         {"program": "heaptrack", "wrapper": True, "value_options": ["-o", "--output"]},
         {"program": "heaptrack_print"},
         {"program": "ms_print"},
+        {"program": "callgrind_annotate"},
         {"program": "build/**"},
         {"program": "build-*/**"},
     ],

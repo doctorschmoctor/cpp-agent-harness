@@ -76,6 +76,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--timeout", type=float)
     s.add_argument("argv", nargs=argparse.REMAINDER)
 
+    s = sub.add_parser("profile", help="callgrind profile of a program, in-scope functions ranked by own cost (not evidence)")
+    s.add_argument("--timeout", type=float)
+    s.add_argument("argv", nargs=argparse.REMAINDER)
+
     sub.add_parser("diff", help="diff of the attempt snapshot against its base; required before review")
 
     r = sub.add_parser("review").add_subparsers(dest="sub", required=True)
@@ -142,6 +146,9 @@ def dispatch(args) -> dict:
         case "exec", _:
             argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
             return h.exec(argv, where=args.where, timeout_s=args.timeout)
+        case "profile", _:
+            argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
+            return h.profile(argv, timeout_s=args.timeout)
         case "diff", _:
             return h.diff()
         case "review", "record":

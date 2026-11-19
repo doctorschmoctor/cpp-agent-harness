@@ -13,7 +13,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import commands, snapshot
+from . import commands
+from . import profile as profiling, snapshot
 from .commands import now_iso
 from .errors import HarnessError
 from .model import DEFAULT_CONFIG, TERMINAL, State, next_state, validate_config, validate_goal
@@ -129,6 +130,7 @@ class Harness:
         if any(b < a for a, b in zip(seq, seq[1:])):
             blockers.append({"kind": "check_order", "detail": "rerun required checks in declared order on this "
                              "snapshot (`cpph check run --all`)"})
+        blockers += self._profile_blockers(att, cur_hash)
         checks_ok = not blockers
         reviews = [r for r in att["reviews"] if r["snapshot"] == cur_hash and r["goal_version"] == gv]
         review = reviews[-1] if reviews else None
@@ -425,6 +427,80 @@ class Harness:
         return {"run_id": rec.run_id, "exit_code": rec.exit_code, "timed_out": rec.timed_out,
                 "duration_s": rec.duration_s, "log_path": rec.log_path, "output_tail": rec.output_tail,
                 "note": "exec output is not evidence; use `cpph check run` for required checks"}
+
+    def _profiles(self, att: dict) -> tuple[Path, list[dict]]:
+        prof_dir = self.store.dir / "attempts" / att["id"] / "profiles"
+        index_path = prof_dir / "index.json"
+        return prof_dir, (self.store.read_json(index_path) if index_path.exists() else [])
+
+    @staticmethod
+    def _tracked(index: list[dict]) -> list[dict]:
+        """The history of the attempt's first profiled command. A profile on a snapshot seen earlier
+        rewinds the history to that point, so a reverted experiment leaves no round behind."""
+        history: list[dict] = []
+        for p in index:
+            if p["argv"] != index[0]["argv"]:
+                continue
+            seen = next((i for i, h in enumerate(history) if h["snapshot"] == p["snapshot"]), None)
+            if seen is not None:
+                del history[seen:]
+            history.append(p)
+        return history
+
+    @operation
+    def profile(self, argv: list[str], timeout_s: float | None = None) -> dict:
+        """Profile an allowlisted program under callgrind in the attempt worktree, rank the in-scope
+        functions by own cost, and report the rounds of the tracked command. Not evidence."""
+        state = self._state()
+        config = self._config(state)
+        att = self._active(state)
+        if not state.get("goal"):
+            raise HarnessError("no_goal", "declare the goal first; profiles are ranked by its scope")
+        if not argv:
+            raise HarnessError("bad_argument", "give the program to profile after --")
+        wt = self.worktree(att)
+        prof_dir, index = self._profiles(att)
+        prof_dir.mkdir(parents=True, exist_ok=True)
+        profile_id = f"P{len(index) + 1}"
+        out_file = prof_dir / f"{profile_id}.callgrind"
+        rec = commands.run(["valgrind", "--tool=callgrind", f"--callgrind-out-file={out_file}", *argv], wt,
+                           config["allowlist"], self.store.dir, purpose="profile",
+                           timeout_s=min(timeout_s or config["max_timeout_s"], config["max_timeout_s"]))
+        if rec.exit_code != 0 or not out_file.exists():
+            raise HarnessError("profile_failed", f"the profiled command exited {rec.exit_code}",
+                               log_path=rec.log_path, output_tail=rec.output_tail, timed_out=rec.timed_out)
+        total, funcs = profiling.parse_callgrind(out_file.read_text(errors="replace"))
+        snap, _ = self._snapshot(wt, config)
+        result = {"profile_id": profile_id, "snapshot": snap, "argv": argv, "total_ir": total,
+                  "in_scope": profiling.rank(funcs, wt, state["goal"]["scope"], total)}
+        index.append(result)
+        self.store.write_json(prof_dir / "index.json", index)
+        self.store.audit("profile", attempt=att["id"], profile=profile_id, snapshot=snap, total_ir=total)
+        out = {**result, "callgrind_file": str(out_file), "tracked_command": index[0]["argv"],
+               "note": "profiles are not evidence; own_ir = inclusive cost minus in-scope callees"}
+        if not profiling.has_source_info(funcs):
+            out["warning"] = ("the program has no debug info, so functions cannot be matched to scope; profile a "
+                              "separate build with -g and the same optimization, e.g. "
+                              "cmake -S . -B build-prof -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-g")
+        tracked = self._tracked(index)
+        if argv == index[0]["argv"]:
+            rounds = profiling.rounds_of(tracked)
+            out["rounds"] = rounds
+            out["stop"] = profiling.stop_state(rounds, tracked[-1])
+        return out
+
+    def _profile_blockers(self, att: dict, cur_hash: str) -> list[dict]:
+        """Once an attempt has profiled, delivery needs a profile of the tracked command on this
+        snapshot whose history says to stop."""
+        _, index = self._profiles(att)
+        tracked = self._tracked(index)
+        if not tracked:
+            return []
+        if tracked[-1]["snapshot"] != cur_hash:
+            return [{"kind": "profile_stale", "detail": "profile the tracked command on this snapshot: "
+                     "cpph profile -- " + " ".join(index[0]["argv"])}]
+        stop = profiling.stop_state(profiling.rounds_of(tracked), tracked[-1])
+        return [] if stop["reached"] else [{"kind": "profile_stop_not_reached", "detail": stop["reason"]}]
 
     # ------------------------------------------------------------------ review
     @operation
