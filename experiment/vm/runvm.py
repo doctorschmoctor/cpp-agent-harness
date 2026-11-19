@@ -83,7 +83,8 @@ UV_ENV = {
 # Never copied to or from the host run directory.
 AUTH_FILES = ("auth.json", "auth.lock")
 EVAL_REPO_PATHS = (".git", "pyproject.toml", "uv.lock", "benchmark")
-EVAL_EXCLUDE = (".venv", "__pycache__", ".pytest_cache", ".DS_Store", ".cache", "build", "build-*", "cmake-build-*")
+EVAL_EXCLUDE = (".venv", "__pycache__", ".pytest_cache", ".DS_Store", ".cache", "build", "build-*", "cmake-build-*",
+                "tmp_objdir-*", "tmp_obj_*")  # transient git object directories and files
 EVAL_LOG_FILE_CAP = 20 * 1024 * 1024  # evaluator log files larger than this stay in the guest
 GUEST_EVAL_ROOT = "/opt/cpph-eval"
 LOCK_BUSY = "another runvm session holds"
@@ -540,11 +541,21 @@ def push_dir(m: Machine, src: Path, dst: str, *, exclude: tuple[str, ...] = (), 
                 if path.resolve() in skip or any(s in path.parents for s in skip):
                     continue
                 rel = path.relative_to(src)
-                info = tar.gettarinfo(str(path), arcname=str(rel))
+                # Files can vanish during the walk: git (and T3 Code's git checkpoints) create and
+                # delete temporary object directories under .git/objects. A file that is gone was
+                # transient, so it is skipped instead of failing the push (T08 calibration, 2026-11-19).
+                try:
+                    info = tar.gettarinfo(str(path), arcname=str(rel))
+                except FileNotFoundError:
+                    continue
                 if info is None or name_filter(info) is None:
                     continue
                 if info.isfile():
-                    with open(path, "rb") as f:
+                    try:
+                        f = open(path, "rb")
+                    except FileNotFoundError:
+                        continue
+                    with f:
                         tar.addfile(info, f)
                     count += 1
                 elif info.isdir() or info.issym():
