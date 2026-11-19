@@ -180,10 +180,19 @@ Interruptions (decision log, 2026-11-18 and 2026-11-19):
   mid-push. Its partial gates were discarded, and T08 ran again in full
   (`calib-t08`, 05:12 to 06:32 UTC) after the push was fixed. This was an
   infrastructure rerun, not a clause (b) rerun.
-- During the T01 and T02 run, those two `validation.json` files were committed
-  by mistake (commit a3205e9). The commit changed no evaluator, task, or
-  project code, but it changed the `benchmark/` tree hash, so T02's records
-  carry a different `evaluator_version` label from T01's, for identical code.
+- Each task's records carry a different `evaluator_version` label, for
+  identical code. The label hashes the working tree of `benchmark/private`,
+  `benchmark/cpp-project` and `benchmark/tasks`, not the commit, and each
+  `validate_task.py` run writes `benchmark/private/tasks/<task>/validation.json`
+  when it finishes. So each task was scored under a different `private=` hash
+  (9 distinct values, one per task), while `cpp-project=b1d9275d…` and
+  `tasks=3fae1f86…` are the same for all 120 gates. No evaluator, task, or
+  project code changed during the calibration. T01's and T02's
+  `validation.json` files were also committed by mistake (commits a3205e9 and
+  3733e61); those commits changed no code. During agent batches nothing writes
+  under `benchmark/`, so the label is constant within a batch.
 - From about 19:27 UTC another user's process used about 4 CPUs without CPU
-  pinning. Unchanged-repeat UCBs stayed within 0.98 to 1.06, so no task was
-  affected beyond normal noise.
+  pinning. Unchanged-repeat UCBs stayed within 0.982 (T10) to 1.075 (T02) ×
+  original time, and every unchanged gate still failed the speed gate against
+  thresholds of 0.85 × original time or lower, so no task was affected beyond
+  normal noise.
