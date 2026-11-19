@@ -37,7 +37,7 @@ HOST = "codex"
 # Fixed split (decision log 2026-11-17). Never drawn at random.
 SMOKE_TASKS = ("T01",)
 FINAL_TASKS = ("T02", "T04", "T05", "T06", "T07", "T08", "T10", "T11")
-FINAL_REPEATS = 1
+FINAL_REPEATS = 2
 SMOKE_REPEATS = 1
 
 # HOST.md "Proposed shared unattended clause" and the predeclared resume message, verbatim.
@@ -56,7 +56,7 @@ CPPH_GUEST_DIRNAME = "cpph-harness"   # <run_root>/cpph-harness holds the pushed
 
 # Defaults; every value actually used is recorded in each run record and in manifest.json.
 DEFAULTS = {
-    "timeout_s": 3600,            # wall clock for the agent, including the one resume
+    "timeout_s": 1800,            # wall clock for the agent, including the one resume
     "token_limit": 100_000_000,   # backstop on total_tokens (input incl. cached + output) over all threads
     "token_poll_s": 20,
     "max_infra_reruns": 2,

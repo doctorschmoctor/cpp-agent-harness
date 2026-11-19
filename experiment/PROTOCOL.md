@@ -58,12 +58,12 @@ This was verified in run containers (OrbStack VMs earlier, Incus containers on s
 | Container per run | One fresh Incus container from the golden image, pinned to its own 4 CPUs (`experiment/vm/host/host.json`), 8 GiB |
 | Runs | Parallel within a block: every pending slot of the block runs at once, one container each (at most 4) |
 | Scoring | After a block's agent runs (a wave) have all ended, their candidates are scored one at a time in a scoring container on CPUs no agent uses. Scoring never overlaps an agent run or other scoring (`runvm` locks). The scoring order within a wave is shuffled from the batch seed. |
-| Wall-clock limit | 3600 s by default. It covers the initial run and the resume, and is enforced in the guest by `timeout(1)` with a host backstop. |
+| Wall-clock limit | 1800 s (30 min) by default. The limit is not stated in the prompt. It covers the initial run and the resume, and is enforced in the guest by `timeout(1)` with a host backstop. |
 | Token limit | 100,000,000 `total_tokens` by default, summed over all threads. `total_tokens` is input, including cached input, plus output. |
 | Token watcher | Every 20 s, the watcher reads the rollouts' latest `token_count` totals. At the limit, it sends TERM, then KILL, to every process of the agent user. Because the watcher polls, a run can overshoot the limit by up to one polling interval. |
 | Tool-call limit | None. Tool calls are counted and reported only. |
 
-**Order.** Repeat 1 runs for all tasks before repeat 2 starts (the final batch has 1 repeat). Within a repeat, the task order is shuffled with the recorded seed. Each task is one block whose four conditions run in parallel. A slot's position (one seeded permutation rotated by the block number, a cyclic Latin square) only orders the thread starts.
+**Order.** Repeat 1 runs for all tasks before repeat 2 starts (the final batch has 2 repeats: 8 tasks × 4 conditions × 2 = 64 scored runs). Within a repeat, the task order is shuffled with the recorded seed. Each task is one block whose four conditions run in parallel. A slot's position (one seeded permutation rotated by the block number, a cyclic Latin square) only orders the thread starts.
 
 **Before each block.**
 

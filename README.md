@@ -171,7 +171,7 @@ Results go to `results/<batch>/`. Test-only `--fake-agent MODE` runs make no mod
 
 - **Tasks:** 9 built performance tasks on `streambench`, with a fixed split: T01 for the smoke test, and 8 final tasks (T02, T04, T05, T06, T07, T08, T10, T11). The design catalog has 12; T03, T09, and T12 were not built (decision log).
 - **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), and Superpowers v7.0.2.
-- **Runs:** 1 run per task per condition, so 32 final runs. A 4-run smoke test (T01, 1 per condition) precedes them and is not analyzed.
+- **Runs:** 2 runs per task per condition, so 64 final runs, each with a 30-minute agent wall-clock limit that the prompt does not state. A 4-run smoke test (T01, 1 per condition) precedes them and is not analyzed.
 - **Execution:** each task is one block. Its 4 conditions run in parallel, each in its own container on its own 4 CPUs; their candidates are then scored one at a time with nothing else running. Before each block, the runner waits if subscription usage is above 85% and stops if the Codex login would refresh during the block. Rate limits pause the whole batch until the reset.
 - **Success:** a run succeeds only if it passes all of the following:
   - edit integrity
