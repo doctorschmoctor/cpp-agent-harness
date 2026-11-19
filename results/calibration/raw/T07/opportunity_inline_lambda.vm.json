@@ -1,0 +1,143 @@
+{
+ "run_id": "val-T07-opportunity_inline_lambda",
+ "kind": "eval",
+ "machine": "cpph-eval-val-t07-opportunity-inline-lambda",
+ "backend": "incus",
+ "image": {
+  "file": "/home/dradoncic/vm-images/cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
+  "sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+  "golden_alias": "cpph-golden",
+  "golden_refreshed_at": "2026-11-18T20:29:04.341+00:00",
+  "lock_sha256": "a35fdbb4c59ba686124d6ad66f66b2c3c1cf4a2a72316a52dbb320014da51a50"
+ },
+ "limits": {
+  "cpus": 4,
+  "cpuset": "56-59",
+  "memory_mib": 8192
+ },
+ "timestamps": {
+  "create_start": "2026-11-19T01:19:19.356+00:00",
+  "ready": "2026-11-19T01:19:22.601+00:00",
+  "destroy_start": "2026-11-19T01:26:23.500+00:00",
+  "destroyed": "2026-11-19T01:26:25.108+00:00"
+ },
+ "durations_s": {
+  "create_copy": 0.258,
+  "create_start": 2.693,
+  "create_total": 3.245,
+  "destroy": 1.608
+ },
+ "execs": [
+  {
+   "label": "evaluator",
+   "argv": [
+    "uv",
+    "run",
+    "--frozen",
+    "python",
+    "benchmark/private/evaluator/evaluate.py",
+    "--task",
+    "T07",
+    "--candidate",
+    "/opt/cpph-eval/candidate",
+    "--out",
+    "/opt/cpph-eval/out/score.json"
+   ],
+   "cwd": "/opt/cpph-eval/repo",
+   "env": {
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "HOME": "/home/cpph",
+    "UV_PYTHON_INSTALL_DIR": "/opt/uv/python",
+    "UV_CACHE_DIR": "/opt/uv/cache",
+    "UV_PYTHON_DOWNLOADS": "never",
+    "UV_NO_PROGRESS": "1"
+   },
+   "user": "cpph",
+   "timeout_s": 7200,
+   "stdout": "/home/dradoncic/.cache/streambench-eval/validate/T07/opportunity_inline_lambda.score.vm/evaluator.stdout",
+   "stderr": "/home/dradoncic/.cache/streambench-eval/validate/T07/opportunity_inline_lambda.score.vm/evaluator.stderr",
+   "started": "2026-11-19T01:19:23.537+00:00",
+   "ended": "2026-11-19T01:26:22.544+00:00",
+   "wall_s": 419.006,
+   "exit_code": 0,
+   "timed_out": false,
+   "host_backstop_kill": false
+  }
+ ],
+ "transfers": [
+  {
+   "op": "push",
+   "src": "/home/dradoncic/cpp-agent-harness/.git",
+   "dst": "/opt/cpph-eval/repo/.git",
+   "files": 303,
+   "seconds": 0.284
+  },
+  {
+   "op": "push",
+   "src": "/home/dradoncic/cpp-agent-harness/benchmark",
+   "dst": "/opt/cpph-eval/repo/benchmark",
+   "files": 183,
+   "seconds": 0.18
+  },
+  {
+   "op": "push",
+   "src": "/home/dradoncic/.cache/streambench-eval/validate/T07/opportunity_inline_lambda",
+   "dst": "/opt/cpph-eval/candidate",
+   "files": 180,
+   "seconds": 0.161
+  }
+ ],
+ "machine_config": {
+  "limits.cpu": "56-59",
+  "limits.memory": "8192MiB",
+  "security.privileged": "false",
+  "devices": {
+   "eth0": {
+    "type": "nic",
+    "path": null,
+    "network": "cpphbr0",
+    "pool": null
+   },
+   "root": {
+    "type": "disk",
+    "path": "/",
+    "network": null,
+    "pool": "cpph"
+   }
+  }
+ },
+ "machine_id": "c02f83f1-ac9f-4ac1-850d-7e3f695c0886",
+ "score_json": "/home/dradoncic/.cache/streambench-eval/validate/T07/opportunity_inline_lambda.score.json",
+ "evaluator_logs": {
+  "dir": "/home/dradoncic/.cache/streambench-eval/validate/T07/opportunity_inline_lambda.score.logs",
+  "pulled": [
+   {
+    "path": "heaptrack-candidate.gz",
+    "bytes": 161062
+   },
+   {
+    "path": "massif-heap-base.out",
+    "bytes": 24537
+   },
+   {
+    "path": "massif-heap-candidate.out",
+    "bytes": 30789
+   },
+   {
+    "path": "heaptrack-candidate.txt",
+    "bytes": 615
+   },
+   {
+    "path": "massif-pages-candidate.out",
+    "bytes": 85039
+   },
+   {
+    "path": "massif-pages-base.out",
+    "bytes": 85414
+   }
+  ],
+  "skipped": []
+ },
+ "evaluator_exit": 0,
+ "destroyed": true
+}

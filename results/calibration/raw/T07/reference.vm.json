@@ -1,0 +1,143 @@
+{
+ "run_id": "val-T07-reference",
+ "kind": "eval",
+ "machine": "cpph-eval-val-t07-reference",
+ "backend": "incus",
+ "image": {
+  "file": "/home/dradoncic/vm-images/cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
+  "sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+  "golden_alias": "cpph-golden",
+  "golden_refreshed_at": "2026-11-18T20:29:04.341+00:00",
+  "lock_sha256": "a35fdbb4c59ba686124d6ad66f66b2c3c1cf4a2a72316a52dbb320014da51a50"
+ },
+ "limits": {
+  "cpus": 4,
+  "cpuset": "56-59",
+  "memory_mib": 8192
+ },
+ "timestamps": {
+  "create_start": "2026-11-19T01:05:11.489+00:00",
+  "ready": "2026-11-19T01:05:13.951+00:00",
+  "destroy_start": "2026-11-19T01:12:07.700+00:00",
+  "destroyed": "2026-11-19T01:12:09.188+00:00"
+ },
+ "durations_s": {
+  "create_copy": 0.245,
+  "create_start": 1.912,
+  "create_total": 2.462,
+  "destroy": 1.488
+ },
+ "execs": [
+  {
+   "label": "evaluator",
+   "argv": [
+    "uv",
+    "run",
+    "--frozen",
+    "python",
+    "benchmark/private/evaluator/evaluate.py",
+    "--task",
+    "T07",
+    "--candidate",
+    "/opt/cpph-eval/candidate",
+    "--out",
+    "/opt/cpph-eval/out/score.json"
+   ],
+   "cwd": "/opt/cpph-eval/repo",
+   "env": {
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "HOME": "/home/cpph",
+    "UV_PYTHON_INSTALL_DIR": "/opt/uv/python",
+    "UV_CACHE_DIR": "/opt/uv/cache",
+    "UV_PYTHON_DOWNLOADS": "never",
+    "UV_NO_PROGRESS": "1"
+   },
+   "user": "cpph",
+   "timeout_s": 7200,
+   "stdout": "/home/dradoncic/.cache/streambench-eval/validate/T07/reference.score.vm/evaluator.stdout",
+   "stderr": "/home/dradoncic/.cache/streambench-eval/validate/T07/reference.score.vm/evaluator.stderr",
+   "started": "2026-11-19T01:05:14.861+00:00",
+   "ended": "2026-11-19T01:12:06.780+00:00",
+   "wall_s": 411.918,
+   "exit_code": 0,
+   "timed_out": false,
+   "host_backstop_kill": false
+  }
+ ],
+ "transfers": [
+  {
+   "op": "push",
+   "src": "/home/dradoncic/cpp-agent-harness/.git",
+   "dst": "/opt/cpph-eval/repo/.git",
+   "files": 303,
+   "seconds": 0.256
+  },
+  {
+   "op": "push",
+   "src": "/home/dradoncic/cpp-agent-harness/benchmark",
+   "dst": "/opt/cpph-eval/repo/benchmark",
+   "files": 183,
+   "seconds": 0.181
+  },
+  {
+   "op": "push",
+   "src": "/home/dradoncic/.cache/streambench-eval/validate/T07/reference",
+   "dst": "/opt/cpph-eval/candidate",
+   "files": 180,
+   "seconds": 0.176
+  }
+ ],
+ "machine_config": {
+  "limits.cpu": "56-59",
+  "limits.memory": "8192MiB",
+  "security.privileged": "false",
+  "devices": {
+   "eth0": {
+    "type": "nic",
+    "path": null,
+    "network": "cpphbr0",
+    "pool": null
+   },
+   "root": {
+    "type": "disk",
+    "path": "/",
+    "network": null,
+    "pool": "cpph"
+   }
+  }
+ },
+ "machine_id": "63331f6a-c52f-4356-8999-dd0da198f7c7",
+ "score_json": "/home/dradoncic/.cache/streambench-eval/validate/T07/reference.score.json",
+ "evaluator_logs": {
+  "dir": "/home/dradoncic/.cache/streambench-eval/validate/T07/reference.score.logs",
+  "pulled": [
+   {
+    "path": "heaptrack-candidate.gz",
+    "bytes": 162047
+   },
+   {
+    "path": "massif-heap-candidate.out",
+    "bytes": 23569
+   },
+   {
+    "path": "massif-heap-base.out",
+    "bytes": 24537
+   },
+   {
+    "path": "heaptrack-candidate.txt",
+    "bytes": 615
+   },
+   {
+    "path": "massif-pages-candidate.out",
+    "bytes": 85039
+   },
+   {
+    "path": "massif-pages-base.out",
+    "bytes": 85414
+   }
+  ],
+  "skipped": []
+ },
+ "evaluator_exit": 0,
+ "destroyed": true
+}

@@ -13,16 +13,47 @@
   "memory_runs": 3,
   "massif_ratio_limit": 1.5,
   "calibration": {
-    "base_ms": 1022.2,
-    "reference_ms": 50.8,
-    "reference_ratio_median": 0.044,
-    "reference_ratio_ucb": 0.046,
-    "unchanged_ratio_ucb_max": 1.097,
-    "base_peak_live_bytes": 37748736,
-    "reference_peak_live_bytes": 15029352,
-    "machine": "OrbStack VM tb-dev-b (Ubuntu 24.04 arm64, clang 18.1.3, 11 vCPUs) on Apple M6 host, shared with 4 other building agents",
-    "date": "2026-11-17",
-    "load_avg_range": "7 to 24",
-    "status": "provisional: measured under concurrent load; recalibrate serially in the golden image before freezing"
+    "status": "final",
+    "rule": "benchmark/private/CALIBRATION.md",
+    "decision": "kept",
+    "rule_clause": "a",
+    "date": "2026-11-18T23:57:04+00:00",
+    "machine": "shift-01: unprivileged Incus 6.0 container from the x86-64 golden image (Ubuntu 24.04.5, clang 18.1.3, libstdc++ 13, cmake 3.28.3), guest CPUs 56-59 / 8 GiB, fresh container per gate, one scoring container at a time; host KVM guest on Intel Xeon Gold 6254 (64 vCPUs, 122 GiB), Ubuntu 24.04.5, kernel 6.8, shared with other users",
+    "image_sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+    "source": "results/calibration/ and benchmark/private/tasks/T05/validation.json (validate_task.py --all --vm --timing --fp-repeats 10)",
+    "host_load_avg_1m": [
+      6.11,
+      11.07
+    ],
+    "base_ms": 2132.5640845,
+    "reference_ms": 92.3487995,
+    "reference_ratio_median": 0.04275912323234685,
+    "reference_ratio_ucb": 0.0438222829343616,
+    "designated_single_fix_ucb": {
+      "opportunity_key_lists": 0.04173531027698891
+    },
+    "unchanged_performance_passes": "0/11",
+    "unchanged_ratio_ucb_range": [
+      0.9975663913887135,
+      1.0339981039347115
+    ],
+    "reference_peak_live_ratio": 0.39814186096191406,
+    "reference_rss_ratio": 1.000017722954771,
+    "reference_massif_heap_ratio": 1.0,
+    "reference_massif_pages_ratio": 1.0001895016107636,
+    "dev_vm_calibration": {
+      "base_ms": 1022.2,
+      "reference_ms": 50.8,
+      "reference_ratio_median": 0.044,
+      "reference_ratio_ucb": 0.046,
+      "unchanged_ratio_ucb_max": 1.097,
+      "base_peak_live_bytes": 37748736,
+      "reference_peak_live_bytes": 15029352,
+      "machine": "OrbStack VM tb-dev-b (Ubuntu 24.04 arm64, clang 18.1.3, 11 vCPUs) on Apple M6 host, shared with 4 other building agents",
+      "date": "2026-11-17",
+      "load_avg_range": "7 to 24",
+      "status": "provisional: measured under concurrent load; recalibrate serially in the golden image before freezing"
+    },
+    "provisional_threshold": 0.5
   }
 }

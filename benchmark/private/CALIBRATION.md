@@ -148,4 +148,42 @@ as the rule, before any measurement.
 
 ## Results
 
-Filled in after the run. See the per-task `validation.json` files.
+Run on shift-01, 2026-11-18 18:09 UTC to 2026-11-19 06:32 UTC, golden image
+`0c4e1e8f…2a9b`, evaluator CPUs 56-59, one scoring container at a time. All nine
+tasks were kept under clause (a): no threshold moved, no rerun under clause (b),
+no exclusion. Per-task numbers are in `results/calibration/summary.{csv,json}`,
+the raw score files in `results/calibration/raw/`, and the recorded calibration
+in each `threshold.json`. Ratios are candidate time / original time.
+
+| Task | Threshold | Reference UCB | Designated fixes (UCB) | Unchanged passes |
+|---|---|---|---|---|
+| T01 | 0.85 | 0.351 | fields 0.806, numbers 0.809 | 0/11 |
+| T02 | 0.75 | 0.195 | buffered_source 0.648 | 0/11 |
+| T04 | 0.75 | 0.115 | no_event_copy 0.343, hash_groups 0.668 | 0/11 |
+| T05 | 0.50 | 0.044 | key_lists 0.042 | 0/11 |
+| T06 | 0.60 | 0.069 | sorted_window 0.139 | 0/11 |
+| T07 | 0.75 | 0.237 | const_ref 0.291, inline_lambda 0.291 | 0/11 |
+| T08 | 0.70 | 0.171 | index_set 0.551 | 0/11 |
+| T10 | 0.50 | 0.046 | index 0.129 | 0/11 |
+| T11 | 0.70 | 0.423 | heap 0.640 | 0/11 |
+
+"Unchanged passes" counts the original-code gate plus the ten unchanged repeats.
+
+Interruptions (decision log, 2026-11-18 and 2026-11-19):
+
+- The first run (`calib`) finished T01 and T02 and stopped at 20:14 UTC, 4
+  gates into T04, when the agent session hosting it ended. T01 and T02 are kept.
+  T04's partial gates were discarded, and T04 to T11 ran again from the start as
+  a systemd user service (`calib-rest`).
+- T08 stopped at 03:34:58 UTC after 10 of 13 gates when the evaluator's
+  repository push hit a temporary git object directory that was deleted
+  mid-push. Its partial gates were discarded, and T08 ran again in full
+  (`calib-t08`, 05:12 to 06:32 UTC) after the push was fixed. This was an
+  infrastructure rerun, not a clause (b) rerun.
+- During the T01 and T02 run, those two `validation.json` files were committed
+  by mistake (commit a3205e9). The commit changed no evaluator, task, or
+  project code, but it changed the `benchmark/` tree hash, so T02's records
+  carry a different `evaluator_version` label from T01's, for identical code.
+- From about 19:27 UTC another user's process used about 4 CPUs without CPU
+  pinning. Unchanged-repeat UCBs stayed within 0.98 to 1.06, so no task was
+  affected beyond normal noise.

@@ -13,24 +13,56 @@
   "massif_ratio_limit": 1.5,
   "memory_runs": 3,
   "calibration": {
-    "base_ms": 1308.4,
-    "reference_ms": 78.2,
-    "reference_ratio_median": 0.06,
-    "reference_ratio_ucb": 0.061,
-    "base_peak_live_bytes": 317556274,
-    "reference_peak_live_bytes": 11141795,
-    "reference_peak_live_ratio": 0.035,
-    "reference_rss_ratio": 0.47,
-    "unchanged_ucb_max": 1.327,
-    "unchanged_performance_passes": "0/5",
-    "single_opportunity_ucb": {
-      "opportunity_no_event_copy": 0.422,
-      "opportunity_hash_groups": 0.608,
-      "opportunity_no_values_copy": 1.112
+    "status": "final",
+    "rule": "benchmark/private/CALIBRATION.md",
+    "decision": "kept",
+    "rule_clause": "a",
+    "date": "2026-11-18T22:38:51+00:00",
+    "machine": "shift-01: unprivileged Incus 6.0 container from the x86-64 golden image (Ubuntu 24.04.5, clang 18.1.3, libstdc++ 13, cmake 3.28.3), guest CPUs 56-59 / 8 GiB, fresh container per gate, one scoring container at a time; host KVM guest on Intel Xeon Gold 6254 (64 vCPUs, 122 GiB), Ubuntu 24.04.5, kernel 6.8, shared with other users",
+    "image_sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+    "source": "results/calibration/ and benchmark/private/tasks/T04/validation.json (validate_task.py --all --vm --timing --fp-repeats 10)",
+    "host_load_avg_1m": [
+      5.48,
+      11.28
+    ],
+    "base_ms": 3380.8252735,
+    "reference_ms": 381.0117845,
+    "reference_ratio_median": 0.11349687607754066,
+    "reference_ratio_ucb": 0.11461384439445571,
+    "designated_single_fix_ucb": {
+      "opportunity_no_event_copy": 0.34348025314805125,
+      "opportunity_hash_groups": 0.6677638476316997
     },
-    "machine": "OrbStack Ubuntu 24.04 arm64 dev VM (tb-dev-a), clang 18.1.3, 11 vCPUs shared with four other builder agents",
-    "conditions": "concurrent load (other agents plus a concurrent T04/T02 validation), load average about 10 to 20; not a serial calibration",
-    "date": "2026-11-17",
-    "status": "provisional: recalibrate serially in the scoring VM before freezing"
+    "unchanged_performance_passes": "0/11",
+    "unchanged_ratio_ucb_range": [
+      1.0025964885145047,
+      1.0280860699493384
+    ],
+    "reference_peak_live_ratio": 0.03508604903205282,
+    "reference_rss_ratio": 0.4716341797289221,
+    "reference_massif_heap_ratio": 0.7235519515505291,
+    "reference_massif_pages_ratio": 0.7532058754954535,
+    "dev_vm_calibration": {
+      "base_ms": 1308.4,
+      "reference_ms": 78.2,
+      "reference_ratio_median": 0.06,
+      "reference_ratio_ucb": 0.061,
+      "base_peak_live_bytes": 317556274,
+      "reference_peak_live_bytes": 11141795,
+      "reference_peak_live_ratio": 0.035,
+      "reference_rss_ratio": 0.47,
+      "unchanged_ucb_max": 1.327,
+      "unchanged_performance_passes": "0/5",
+      "single_opportunity_ucb": {
+        "opportunity_no_event_copy": 0.422,
+        "opportunity_hash_groups": 0.608,
+        "opportunity_no_values_copy": 1.112
+      },
+      "machine": "OrbStack Ubuntu 24.04 arm64 dev VM (tb-dev-a), clang 18.1.3, 11 vCPUs shared with four other builder agents",
+      "conditions": "concurrent load (other agents plus a concurrent T04/T02 validation), load average about 10 to 20; not a serial calibration",
+      "date": "2026-11-17",
+      "status": "provisional: recalibrate serially in the scoring VM before freezing"
+    },
+    "provisional_threshold": 0.75
   }
 }

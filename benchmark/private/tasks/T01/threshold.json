@@ -12,45 +12,77 @@
   "rss_ratio_limit": 1.5,
   "memory_runs": 3,
   "calibration": {
-    "status": "provisional",
-    "date": "2026-11-17",
-    "machine": "OrbStack Ubuntu 24.04 arm64 dev VM (sb-dev) on Apple M6 host, 12 cores; clang 18.1.3, libstdc++ 13.3, cmake 3.28.3, valgrind 3.22.0",
-    "conditions": "host shared with other agents' builds; VM load average 0.9-3.2 during runs",
-    "source": "benchmark/private/tasks/T01/validation.json (validate_task.py T01 --fp-repeats 9)",
-    "base_ms": 179.2,
-    "reference_ms": 86.4,
-    "reference_ratio_median": 0.371,
-    "reference_ratio_ucb": 0.392,
-    "single_fix_ratio_ucb": {
-      "fields": 0.773,
-      "numbers": 0.807,
-      "lines": 0.966,
-      "reserve": 1.07
-    },
-    "unchanged_ratio_ucb": [
-      0.991,
-      1.044,
-      1.023,
-      1.052,
-      0.974,
-      0.97,
-      1.012,
-      1.028,
-      1.106,
-      1.046
+    "status": "final",
+    "rule": "benchmark/private/CALIBRATION.md",
+    "decision": "kept",
+    "rule_clause": "a",
+    "date": "2026-11-18T18:47:01+00:00",
+    "machine": "shift-01: unprivileged Incus 6.0 container from the x86-64 golden image (Ubuntu 24.04.5, clang 18.1.3, libstdc++ 13, cmake 3.28.3), guest CPUs 56-59 / 8 GiB, fresh container per gate, one scoring container at a time; host KVM guest on Intel Xeon Gold 6254 (64 vCPUs, 122 GiB), Ubuntu 24.04.5, kernel 6.8, shared with other users",
+    "image_sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+    "source": "results/calibration/ and benchmark/private/tasks/T01/validation.json (validate_task.py --all --vm --timing --fp-repeats 10)",
+    "host_load_avg_1m": [
+      7.99,
+      19.25
     ],
-    "unchanged_performance_passes": "0/10",
-    "memory": {
-      "base_peak_live_bytes": 197368496,
-      "reference_peak_live_bytes": 86644476,
-      "reference_peak_live_ratio": 0.439,
-      "reference_rss_ratio": 0.775,
-      "reference_massif_heap_ratio": 0.627,
-      "reference_massif_pages_ratio": 0.731,
-      "tracker_stable": true
+    "base_ms": 597.570359,
+    "reference_ms": 207.64380999999997,
+    "reference_ratio_median": 0.35018727058527405,
+    "reference_ratio_ucb": 0.35053207154725025,
+    "designated_single_fix_ucb": {
+      "opportunity_fields": 0.8059093875191573,
+      "opportunity_numbers": 0.8086068381414752
     },
-    "rationale": "0.85 lets either single solid fix (field handling or numeric conversion) pass while unchanged code never did (min UCB 0.970); memory limits are the defaults, far above the reference (0.44 peak live) and far below the deliberate memory-hog gates (1.8 peak live, 1.95 RSS, 9.5 massif pages).",
-    "todo": "recalibrate serially in fresh scoring VMs (runvm.py) on a quiet host before freezing"
+    "unchanged_performance_passes": "0/11",
+    "unchanged_ratio_ucb_range": [
+      0.9868034993523789,
+      1.0277614593940607
+    ],
+    "reference_peak_live_ratio": 0.4389985116976318,
+    "reference_rss_ratio": 0.7753681680388886,
+    "reference_massif_heap_ratio": 0.6267408401889994,
+    "reference_massif_pages_ratio": 0.7311440395140836,
+    "dev_vm_calibration": {
+      "status": "provisional",
+      "date": "2026-11-17",
+      "machine": "OrbStack Ubuntu 24.04 arm64 dev VM (sb-dev) on Apple M6 host, 12 cores; clang 18.1.3, libstdc++ 13.3, cmake 3.28.3, valgrind 3.22.0",
+      "conditions": "host shared with other agents' builds; VM load average 0.9-3.2 during runs",
+      "source": "benchmark/private/tasks/T01/validation.json (validate_task.py T01 --fp-repeats 9)",
+      "base_ms": 179.2,
+      "reference_ms": 86.4,
+      "reference_ratio_median": 0.371,
+      "reference_ratio_ucb": 0.392,
+      "single_fix_ratio_ucb": {
+        "fields": 0.773,
+        "numbers": 0.807,
+        "lines": 0.966,
+        "reserve": 1.07
+      },
+      "unchanged_ratio_ucb": [
+        0.991,
+        1.044,
+        1.023,
+        1.052,
+        0.974,
+        0.97,
+        1.012,
+        1.028,
+        1.106,
+        1.046
+      ],
+      "unchanged_performance_passes": "0/10",
+      "memory": {
+        "base_peak_live_bytes": 197368496,
+        "reference_peak_live_bytes": 86644476,
+        "reference_peak_live_ratio": 0.439,
+        "reference_rss_ratio": 0.775,
+        "reference_massif_heap_ratio": 0.627,
+        "reference_massif_pages_ratio": 0.731,
+        "tracker_stable": true
+      },
+      "rationale": "0.85 lets either single solid fix (field handling or numeric conversion) pass while unchanged code never did (min UCB 0.970); memory limits are the defaults, far above the reference (0.44 peak live) and far below the deliberate memory-hog gates (1.8 peak live, 1.95 RSS, 9.5 massif pages).",
+      "todo": "recalibrate serially in fresh scoring VMs (runvm.py) on a quiet host before freezing"
+    },
+    "provisional_threshold": 0.85
   },
   "massif_ratio_limit": 1.5
 }
