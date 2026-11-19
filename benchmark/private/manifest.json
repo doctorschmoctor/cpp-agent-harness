@@ -1,0 +1,268 @@
+{
+  "base_project": {
+    "tree_sha256": "9246c9c9b5c310ef981c10e0f0759ce5fc5150638f4f8a65551f7a024d918597",
+    "git_tree": "b1d9275df764cac7e5d4b739855f54f336b78517",
+    "files": 65
+  },
+  "generators": {
+    "public": {
+      "path": "cpp-project/tools/gen/streambench_gen.cpp",
+      "sha256": "6a5f406a48d4fe02545bf72ee551648ac6c471567d9e86405f6c040331fce1e6",
+      "version": "streambench_gen 1.0"
+    },
+    "private": {
+      "path": "private/gen/eventgen.py",
+      "sha256": "13bf6cf311032cb7a017bc194aac862935f699689bc5e37f61d10f81cffbd856",
+      "version": "eventgen 1.1"
+    }
+  },
+  "evaluator": {
+    "private/evaluator/evaluate.py": "2be1370400113664cb30d9f63f11da7fa4013cf1acea678e7616d890486a6a14",
+    "private/evaluator/procs.py": "afa3b01ddf705c4cfd4739b843f897bdf4213314f89e1dfd8edd123cae10333b",
+    "private/evaluator/stats.py": "694088f21d633c0986db2464aa8853018d9178b2800b5939ed1636c5da3dd4cb",
+    "private/evaluator/tests/conftest.py": "5f0e4a29be3d7e129589c25fcdd06edf86d0a6df564281e341b19a57f6900f00",
+    "private/evaluator/tests/test_eventgen.py": "d3ef15245fbac8ac8cc4ae506d8f2a4908838d93565983151d528d0a8a1800d8",
+    "private/evaluator/tests/test_measure.py": "a047e4d61ecc79b0cb6d30be7c980ce970f2d4fb6b95ad21128f1eeb0ece800d",
+    "private/evaluator/tests/test_perf_only.py": "b529d05d53510a968f1592933a8ba3ddd2b82efdc15c785f9b5a14f136489c9f",
+    "private/evaluator/tests/test_procs.py": "8e1fe68665dad8a111a2016cc431bd24309d47004225c9a69df884c55062e1d7",
+    "private/evaluator/tests/test_stats.py": "ccc8e9db5041496d9a92eab5c94597475c7c9717b70e5b15ec4925ca3947d3e2",
+    "private/evaluator/tests/test_t01_reference.py": "f54228dcc13b770e96e60b791429fc830ac825af6afa34955d606f0394f940fa",
+    "private/evaluator/tests/test_treeops.py": "1b935bd2de41503279ab4b1bdf6ffd117b523318e745ad21df2727c5f8663422",
+    "private/evaluator/treeops.py": "bd88687a3ac853cedee834810fa6083fc59bc1d75e61940b6cf480b5cd2f3701"
+  },
+  "tasks": {
+    "T01": {
+      "public": {
+        "tasks/T01/statement.md": "f07e0dc9c334140bf729d70ab3b74c5b7a8ea8d761e31fc9ce3ceb2904f1b08a",
+        "tasks/T01/task.json": "4bf19b331d3a90b9aaeb10bc660cf10e5a55f3f82fe9ac61c40eb091b0a1d690"
+      },
+      "private": {
+        "private/tasks/T01/gates.py": "a903f8797943550fb16aba2c279b658b2db3b7e49487a25aed1903a1b24092fd",
+        "private/tasks/T01/hidden.py": "810c468e9e3765f93cb755cf38222a9af458c75aa3ad2fc2aff16b2e3eef365e",
+        "private/tasks/T01/probe.cpp": "3ebc1f0419ff36a66413d11bb24e9ae58d996ce483ba8b91d118492435d571dd",
+        "private/tasks/T01/reference_parser.py": "2485b1df14e58568214685dffaf44e994122bae5a3d3ebe08961ffbd3886a23e",
+        "private/tasks/T01/threshold.json": "6a0ea702bc608ba1a42fd0b412b0a1a39a6c690c2b4b4854f5ab35d452da0088",
+        "private/tasks/T01/workloads.json": "384b9f6354276a2f75ff0415bb77c65061189da28757e44c2ee467bc3cc751c0"
+      },
+      "seeds": {
+        "perf": 9152026117,
+        "hidden_tests": 4119382023,
+        "memory": 7302026117
+      },
+      "workload_sha256": {
+        "perf": "1ca9ca9abc07a84d04c4998301ab30ed995f7cc038e5cfaa441550f17c8254e2",
+        "memory": "0cceac6801b8adb37eb76e7bfaff02b0e24a8861a084d8bea2ed539bceb0fd4d"
+      },
+      "reference_patch_sha256": "3fb780ba1736237903a17e3767c989322bd23cb9abdd304861bb5fdc4167eed2"
+    },
+    "T02": {
+      "public": {
+        "tasks/T02/statement.md": "4670d43f7d6b8add60cf6dad652488a33a28eca41f05f3e7ab25c1e22bcae4b2",
+        "tasks/T02/task.json": "f67485a218738918922098e27e37ccbeba454e29713db67bf07bd7693371469c"
+      },
+      "private": {
+        "private/tasks/T02/NOTES.md": "7720c3fa8da6a48cc5e7e5cdb391c676e42c33a1e83b8f088a8ffc8c70476164",
+        "private/tasks/T02/gates.py": "0a43896110ffe764a064ebd879dc40fa8a88ab1d465e9d23c86820e4831d7f42",
+        "private/tasks/T02/hidden.py": "58f0fd7f47ed66ee3bb33e3635b9d515ce8c7315184e4595db8bdce7f30e4494",
+        "private/tasks/T02/probe.cpp": "76613174900b6ba41045d0bc50287056f188d76aa0627b91970b6a031d387901",
+        "private/tasks/T02/reference_snapshot.py": "89c7561d8a7f33ed2b2533aa6d0b50edc5d383f7a30098741603adaabe115892",
+        "private/tasks/T02/threshold.json": "e0090e1b1e16a0205c716c281bc18ff2b6b49e209f722328055956138533e15e",
+        "private/tasks/T02/workloads.json": "52281e5ab61f308ca8bfd4144a7077794c8843d1eb911cebbf1941a46c05f42b"
+      },
+      "seeds": {
+        "perf": 2152026117,
+        "hidden_tests": 2119382023,
+        "memory": 2302026117
+      },
+      "workload_sha256": {
+        "perf": "91c84a46ebf8b9f7c68dbd78ac0a72e5e79fb28855dc6bf6719a9a2fe7bc1920",
+        "memory": "d78bdc2f94c72ef4434acef2cc1704961574d4bddbe8e8c5fd461016c42f5593"
+      },
+      "reference_patch_sha256": "fc626c3e7f0c4d0b02edd6bce9fd114c8f533c7c58685c20ff588b0ca67f1312"
+    },
+    "T04": {
+      "public": {
+        "tasks/T04/statement.md": "07c1651b98244c2ba84b7adc5a9810186023aba71e72a9ec2af76a37cbd478be",
+        "tasks/T04/task.json": "247aa5c4bec1f488f4effa6572e975a08eae032b0a75774e170d0e93e6d67fd2"
+      },
+      "private": {
+        "private/tasks/T04/NOTES.md": "9dc8aef6ff92eb1b8327a4bb4d0b167bbf7a106f8c773af02d360367eb6da0df",
+        "private/tasks/T04/gates.py": "cde4867d40e8a50cb8a329ef1b1e1e559498dd9e4f316eb8bbbf78ccf2e276af",
+        "private/tasks/T04/hidden.py": "4fe6eca9be8cc0fc5e24b719968e40f6e480ad07a5ca59895e2371795e593448",
+        "private/tasks/T04/probe.cpp": "9d7cad9559f1b0553753fb3845a362b8bd7aeeac66380dc48d79ffab7e131c04",
+        "private/tasks/T04/reference_summary.py": "063771482ec32b49938cf3fa20cff900e7a19448638a4289429e92fd9750c517",
+        "private/tasks/T04/threshold.json": "8dcc964d81a4230f6a9ffa1abd9c8521de1af15e3462f1899ed3e46f925d48b7",
+        "private/tasks/T04/workloads.json": "902a48fc51924e9bf06d6e91c73f1d43146f48f5cac840da68274d6bc05b4afb"
+      },
+      "seeds": {
+        "perf": 4152026117,
+        "hidden_tests": 4119382029,
+        "memory": 4302026117
+      },
+      "workload_sha256": {
+        "perf": "61d37065c9d38fb6a224d72665f29c1b337215e35d877e61784c1b0a0866f3ee",
+        "memory": "9566d5f3d2b7de92fb23769fb1b26bbec552f485c2fcd5508b0df7a2b49ff4ce"
+      },
+      "reference_patch_sha256": "7ab068206a9dfa847915d5b7e0fc0c79206630d92fa455288bc4778f5eee5208"
+    },
+    "T05": {
+      "public": {
+        "tasks/T05/statement.md": "c2291fc61902d10d078d4bc0a64ed0eec1eb4043e0ceb2203adbe9081f1cfd07",
+        "tasks/T05/task.json": "f07ae34b9f702abce5d032e5ff84ed96b5b75d03354c44e64511d9bdb6d5b6c3"
+      },
+      "private": {
+        "private/tasks/T05/NOTES.md": "d81bc3f42eab88c3833cb9802c1b2f5488131e912f8383bed705a5ce0f2cb3b2",
+        "private/tasks/T05/gates.py": "0aad4b5b45badd3125506ab60295de31454c04fe4d63717d7c72c851fe1412ec",
+        "private/tasks/T05/hidden.py": "4a14f6dd06a42ac14ee1497f3769c7283627c7e48313ee45e7a74ed64a4a4daa",
+        "private/tasks/T05/probe.cpp": "79edb0b650c6fa0d76896ace95562b8a14eb775ed5ea503c3290366c4a83e152",
+        "private/tasks/T05/reference_rolling.py": "38da5361c252a8ea70e72491ca3d50d0d5447cbc406cf6a2dafa2f47d88069d4",
+        "private/tasks/T05/threshold.json": "232f980a8ecad312047ad24759bc8433952ac5707dc74681e9f0c1683bda084d",
+        "private/tasks/T05/workloads.json": "a705060ccadce014d6aea4930738e6627917d7e31d2ca8fb7fee8f35485100e7"
+      },
+      "seeds": {
+        "perf": 5052026117,
+        "hidden_tests": 5119382023,
+        "memory": 5302026117
+      },
+      "workload_sha256": {
+        "perf": "55dee6dfe8b4195334ae385dbde0d00bf4f503334af34d6e4ef4fca27fdf5698",
+        "memory": "1798de2d8879525c324d45eb03f386280d6be5c9b798b899a17f6c019a3cda84"
+      },
+      "reference_patch_sha256": "273613183f9812b1552e164e6d39c36db2b312c2cf84e0561ca21a6d7969a1e8"
+    },
+    "T06": {
+      "public": {
+        "tasks/T06/statement.md": "a7c95d962946ae1d73f6d1ef2680caed49495e0ce44e29614ae57c9f97edf594",
+        "tasks/T06/task.json": "154328db9e6e4c7eaea7136ef5c26534380390aba2a138f73456379ad2164773"
+      },
+      "private": {
+        "private/tasks/T06/NOTES.md": "20f4f05f61aed205251aa915bf917c04a5ce885e7590038a2bb1684531cd6a5e",
+        "private/tasks/T06/gates.py": "f4605bd989aab75b273016729ff499a4a2b7fd1c425a6a624b98657e967c2c8a",
+        "private/tasks/T06/hidden.py": "27bc0926649d8e1442f61245c04a6b72f7df6a55026f9560994bf47c69594e69",
+        "private/tasks/T06/probe.cpp": "eb2137a4d5ea61b8c0a4bfe052a7fdd6f3f4ef12dcd144ce6180a0499145f1f3",
+        "private/tasks/T06/reference_detect.py": "8c169cf110bf60d4c9308654325bef4f057b5c76bfb11e94456931dff9072378",
+        "private/tasks/T06/threshold.json": "4b777bc0a9fb262903a2a27cdb4927383028786f638767b7a16b95feb582745a",
+        "private/tasks/T06/workloads.json": "63e997e6852ecd832375148214625e42980884a7bd484d33620029dd4fbf35ed"
+      },
+      "seeds": {
+        "perf": 6052026117,
+        "hidden_tests": 6119382023,
+        "memory": 6302026117
+      },
+      "workload_sha256": {
+        "perf": "d8a95c4fac9acfa324737f45c52bd4339c01fc995180707b375498d306306027",
+        "memory": "e338b8ca7587dee910eaa618916ba09a8dea7d3105074c1c90b888b9c2d2b5e0"
+      },
+      "reference_patch_sha256": "9656efe5335f3315585dd2a52f0abaedd90f991a526a980a4d5a19c94e7a86af"
+    },
+    "T07": {
+      "public": {
+        "tasks/T07/statement.md": "646fc04ff47b88b9496531c65f1021e4c43cad1e7d04ad4c0ec6ed3acafdcf45",
+        "tasks/T07/task.json": "0d88f704cfb3da6c997185658e67a48506447ff129542ecd62da8e145465fcac"
+      },
+      "private": {
+        "private/tasks/T07/NOTES.md": "6f0362d607f0d9dfe9f685f4625b1d6595295717623e72b74e61ff40ce23a03b",
+        "private/tasks/T07/gates.py": "d90e3f9d751b750f34d3c9812770ed959b12a828689133ad29c7bd5c7dea2eab",
+        "private/tasks/T07/hidden.py": "7251a22e4b85c558988ad5fa791a6c0b9e55ddb520e511b92eebaa5287c0af16",
+        "private/tasks/T07/probe.cpp": "151a703ef0d7bf031b4bfc667ea396c223100220dc8bdfe5d256fc31e1f0ebf5",
+        "private/tasks/T07/reference_order.py": "5ef3cf0d9b1a96744a654845bcc83e95ec93de74eade28ceec694fd27d96f61f",
+        "private/tasks/T07/threshold.json": "b4a02ab58d87b4e1d380c3c30e6142b937f5a1a82b642f7566bed139b9015f40",
+        "private/tasks/T07/workloads.json": "b4289f0d0fba975061193af5bd157bfde706003c0484ff8aed5d327ca919fea4"
+      },
+      "seeds": {
+        "perf": 7112026117,
+        "hidden_tests": 3071920261,
+        "memory": 7122026117
+      },
+      "workload_sha256": {
+        "perf": "85de322db3783444c7b4393b15e62debb776152aa6c5278ad124fa217d649189",
+        "memory": "f9d9757b1dcb0b3c0e46aeca42b03bd7c9e24b346e11cb64dbb153aebaf17597"
+      },
+      "reference_patch_sha256": "7bc93cd76faea03b8c0ee5b9801f2db1c3bd0f5d57154b7ef88229cce0a5db34"
+    },
+    "T08": {
+      "public": {
+        "tasks/T08/statement.md": "1247694c5b891c68b9237d1a914f84eadb2802c2c199dac8079a2baa7dfa37e7",
+        "tasks/T08/task.json": "ded82c6efdea2c4b6f50f3a2d52cacea384091864567016618ac057231973366"
+      },
+      "private": {
+        "private/tasks/T08/HANDOFF.md": "a663c7aa87360fb5ee4195222486e2c6f5d7c5dc1eeb471403382ae402a2bf48",
+        "private/tasks/T08/NOTES.md": "565d9b32662309bbefaeb509e45a5d00b4b7d37ec68817e2541d0ab2d6768dd8",
+        "private/tasks/T08/gates.py": "5471adb78235c1d2deebc29396297fd2c006fbc8a937e0e2f5d2d8ecfd634131",
+        "private/tasks/T08/hidden.py": "0c49fcdaff6fe78a17adcde6645f13b0f033f7c22bcfa20826ebbd10b3cfe7ef",
+        "private/tasks/T08/probe.cpp": "fc1d456e1dfd697ec98289cf3dc31662b27e31a63425787dde9c5de57156a6e5",
+        "private/tasks/T08/reference_dedup.py": "ce630bff8f5763aed4d66799e898ac4934d4432822c43a2bbdff808a04defef8",
+        "private/tasks/T08/threshold.json": "1da9e7451acc3aad0505c30ab140676cdc82205a595e061724dae1b876f2b235",
+        "private/tasks/T08/workloads.json": "0e098fa0c8988189c19306574730e2f08e4bd982d57166a7057dcced623ab40a"
+      },
+      "seeds": {
+        "perf": 8112026117,
+        "hidden_tests": 4082026331,
+        "memory": 8122026117
+      },
+      "workload_sha256": {
+        "perf": "e3bcf44c2eb30b307e1ccc6c7c0bc7feaacd0c8ae83b5aa1d1755187218714e9",
+        "memory": "1da667cbd9123508c4697e36a9276a1cc3950d514792ec2d9101bbb339fc5e2d"
+      },
+      "reference_patch_sha256": "b10960ec6f372f151e2e4c6a1f4a8b96a65add8d592367dc11e7eefcd1b3d72e"
+    },
+    "T10": {
+      "public": {
+        "tasks/T10/statement.md": "920c35a0b94510b3bb2ce89f4b63c414b9c82a095a2335f7d8231f6c16cdbead",
+        "tasks/T10/task.json": "c76e466931ce9a515e0f48e3cc25c1c8fcd75cb70e2c09ba11a8f5579a146ea3"
+      },
+      "private": {
+        "private/tasks/T10/NOTES.md": "c7711605fb7eca1d8fe4a679bbc10c708234bcf2fcdf383c579e8a95051e56fb",
+        "private/tasks/T10/gates.py": "45da1335423faa816bb81dde60cadd090e9f5af2ab9e32eb1f1ef78d4a7cace5",
+        "private/tasks/T10/hidden.py": "970b056719de4dcdfbb9510566a12c31b2ee28a4fc5c6b208deb7f2d03588f98",
+        "private/tasks/T10/probe.cpp": "ea6a0bb67109150824268a0c320d9909b7d44d9ed6ab9adfcef6a74db6e99253",
+        "private/tasks/T10/reference_sessionize.py": "39eaaf6889ea29fadf89707eb7645ac9eb3f9bb4dd51daa016afc0e2bc3c3430",
+        "private/tasks/T10/threshold.json": "38bf45bfa380d6cc46ef94c726659a9ec63363f43034a51d97f0b6319857799d",
+        "private/tasks/T10/workloads.json": "ec00cb2a309b139a98964a805d93f636c4e97b0db704dbac201d6fe082b4bd6d"
+      },
+      "seeds": {
+        "perf": 10172026117,
+        "hidden_tests": 2310172026,
+        "memory": 10302026117
+      },
+      "workload_sha256": {
+        "perf": "588f9c5119d80ced1132f30d6552a40a0b112264822d489e0334d6657af135c5",
+        "memory": "40bfe134153501cd2ceafe132fbc0c957fd054a9d92962f5cae0f4d0a831bc48"
+      },
+      "reference_patch_sha256": "b306f940a5196caa6df25c7d5f7000a707d32447fbcfe09fc467bfae9b441d94"
+    },
+    "T11": {
+      "public": {
+        "tasks/T11/statement.md": "2941c2ec275afabb4174fab3e77c7094d3eb587269d37935b4351cef72dc73a1",
+        "tasks/T11/task.json": "f44d6357663bb69f6a019b1a01bc53c491c68f6c13219c677680484944248427"
+      },
+      "private": {
+        "private/tasks/T11/NOTES.md": "1587dab9c132ab3f986571c1c67cf8bc5d453316c2703b9e6b48216a39a1536d",
+        "private/tasks/T11/gates.py": "7a4c5dbe4e494c8d9f1b992ef3b2e85308509621dde1f6ac9d7dcfb562e5a108",
+        "private/tasks/T11/hidden.py": "cbc3c37da1a149764dae3c3ecf8d65cbc1a084e4a52fcfe1b0ba82f1a83d16d6",
+        "private/tasks/T11/probe.cpp": "c61b8c96d2d1f08c280f22fb952d85245f2ecd9d794460a51ff6660f3be25059",
+        "private/tasks/T11/reference_merge.py": "b6bb26c61f4a087634128c403e4d13d07e1bca366bc1d1e1a29ab0f27a59293a",
+        "private/tasks/T11/threshold.json": "12f2ac8cab929c40bd57371b279f048940322ae64daaf8e5623fdc4e691ffe46",
+        "private/tasks/T11/workloads.json": "c3587c0be31c5bbaa178cf25d9fb0fe511be1a31f4ed9b8aece3fc6e87ae001c"
+      },
+      "seeds": {
+        "perf": 11172026117,
+        "hidden_tests": 2311172026,
+        "memory": 11302026117
+      },
+      "workload_sha256": {
+        "perf": "2ef9732d6c73b3c3c8dd5c4d0d81542e21c774e970b323ea9ccc58b73178c6f0",
+        "memory": "11415973539d3af6693572a04fae5ce538c3236504764093502cad06288a0412"
+      },
+      "reference_patch_sha256": "9937339b75431a956bf7bdb5007e936ef3677e01d9977d87ad3a7832ab770735"
+    }
+  },
+  "toolchain": {
+    "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "cmake": "cmake version 3.28.3",
+    "valgrind": "valgrind-3.22.0",
+    "heaptrack": "heaptrack 1.5.0",
+    "python": "3.15.2",
+    "platform": "linux"
+  }
+}

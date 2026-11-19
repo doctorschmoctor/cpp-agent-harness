@@ -143,7 +143,7 @@ scripts/run_batch.sh calib -- bash -c 'uv run python experiment/vm/runvm.py refr
 uv run python scripts/calibration_report.py --write-thresholds
 
 # Generator versions, seeds, workload and file hashes
-uv run python benchmark/private/make_manifest.py [--check]
+scripts/manifest_in_golden.sh [--check]     # runs make_manifest.py in a golden-image container (scoring toolchain)
 ```
 
 Without `--vm`, `validate_task.py` and `benchmark/private/evaluator/evaluate.py` run on the local machine. Use this for development only; it is not the scoring environment.
