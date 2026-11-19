@@ -33,6 +33,9 @@
       "program": "ms_print"
     },
     {
+      "program": "callgrind_annotate"
+    },
+    {
       "program": "build/**"
     },
     {
