@@ -8,3 +8,7 @@ build-*/
 /scratch/
 report/build/
 /results/fake-*/
+/results/smoke-*/
+/results/one-*/
+/results/cpph-loop-*/
+/results/cmp-*/
