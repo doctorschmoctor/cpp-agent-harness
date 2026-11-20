@@ -1,0 +1,97 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..9b7bec7 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -15,25 +15,77 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+         }
+     }
+ 
+-    std::vector<RollingPoint> points;
+-    for (std::size_t i = 0; i < events.size(); ++i) {
+-        const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++    const auto expired = [&](std::size_t older, std::size_t current) {
++        return static_cast<std::uint64_t>(events[current].timestamp) -
++                   static_cast<std::uint64_t>(events[older].timestamp) >=
++               static_cast<std::uint64_t>(window);
++    };
++    std::size_t left = 0, i = 0;
++    for (; i < events.size(); ++i) {
++        while (expired(left, i)) ++left;
++        if (i - left >= 32) break;
++    }
++    if (i == events.size()) {
++        std::vector<RollingPoint> points;
++        for (std::size_t current = 0; current < events.size(); ++current) {
++            RollingPoint point{0, events[current].value, events[current].value};
++            for (std::size_t j = current + 1; j-- > 0;) {
++                if (expired(j, current)) break;
++                if (events[j].key == events[current].key) {
++                    ++point.count;
++                    point.min = std::min(point.min, events[j].value);
++                    point.max = std::max(point.max, events[j].value);
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            points.push_back(point);
++        }
++        return points;
++    }
++
++    std::vector<RollingPoint> points(events.size());
++    std::vector<std::size_t> scratch(events.size());
++    for (std::size_t index = 0; index < points.size(); ++index) points[index].count = index;
++    std::sort(points.begin(), points.end(), [&](const RollingPoint& a, const RollingPoint& b) {
++        const auto& ak = events[a.count].key;
++        const auto& bk = events[b.count].key;
++        return ak < bk || (ak == bk && a.count < b.count);
++    });
++
++    for (std::size_t begin = 0; begin < points.size();) {
++        std::size_t end = begin + 1;
++        while (end < points.size() && events[points[end].count].key == events[points[begin].count].key) ++end;
++        for (int maximum = 0; maximum < 2; ++maximum) {
++            std::size_t head = 0, tail = 0;
++            for (std::size_t i = begin; i < end; ++i) {
++                const auto index = points[i].count;
++                while (head < tail && expired(points[scratch[head]].count, index)) ++head;
++                while (head < tail) {
++                    const double previous = events[points[scratch[tail - 1]].count].value;
++                    if (maximum ? previous > events[index].value : previous < events[index].value) break;
++                    --tail;
++                }
++                scratch[tail++] = i;
++                const double value = events[points[scratch[head]].count].value;
++                if (maximum) points[i].max = value;
++                else points[i].min = value;
+             }
+         }
+-        points.push_back(point);
++        begin = end;
++    }
++
++    for (std::size_t begin = 0; begin < points.size();) {
++        std::size_t end = begin + 1, left = begin;
++        while (end < points.size() && events[points[end].count].key == events[points[begin].count].key) ++end;
++        for (std::size_t i = begin; i < end; ++i) {
++            while (expired(points[left].count, points[i].count)) ++left;
++            scratch[points[i].count] = i - left + 1;
++        }
++        begin = end;
+     }
++    std::sort(points.begin(), points.end(), [](const RollingPoint& a, const RollingPoint& b) {
++        return a.count < b.count;
++    });
++    for (std::size_t i = 0; i < points.size(); ++i) points[i].count = scratch[i];
+     return points;
+ }
+ 

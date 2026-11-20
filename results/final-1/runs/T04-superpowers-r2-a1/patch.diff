@@ -1,0 +1,68 @@
+diff --git a/src/group/group.cpp b/src/group/group.cpp
+index 854c40d..52a7023 100644
+--- a/src/group/group.cpp
++++ b/src/group/group.cpp
+@@ -1,7 +1,26 @@
+ #include "streambench/group.hpp"
+ 
++#include <algorithm>
++#include <cmath>
++
+ namespace streambench {
+ 
++namespace {
++
++std::vector<GroupSummary> summarize_by_key_original(const std::vector<Event>& events) {
++    std::vector<GroupSummary> result;
++    for (const auto& [key, group] : group_by_key(events)) {
++        std::vector<double> values;
++        for (const Event& event : group) {
++            values.push_back(event.value);
++        }
++        result.push_back(GroupSummary{key, summarize(values)});
++    }
++    return result;
++}
++
++}  // namespace
++
+ EventGroups group_by_key(const std::vector<Event>& events) {
+     EventGroups groups;
+     for (const Event& event : events) {
+@@ -11,13 +30,30 @@ EventGroups group_by_key(const std::vector<Event>& events) {
+ }
+ 
+ std::vector<GroupSummary> summarize_by_key(const std::vector<Event>& events) {
+-    std::vector<GroupSummary> result;
+-    for (const auto& [key, group] : group_by_key(events)) {
+-        std::vector<double> values;
+-        for (const Event& event : group) {
+-            values.push_back(event.value);
++    std::map<std::string, Summary> summaries;
++    for (const Event& event : events) {
++        Summary& summary = summaries[event.key];
++        if (summary.count == 0) {
++            summary.min = event.value;
++            summary.max = event.value;
+         }
+-        result.push_back(GroupSummary{key, summarize(values)});
++        ++summary.count;
++        summary.sum += event.value;
++        // NaN payload propagation may depend on the generated addition
++        // instructions. Use summarize() itself for non-finite arithmetic.
++        if (!std::isfinite(summary.sum)) {
++            summaries.clear();
++            return summarize_by_key_original(events);
++        }
++        summary.min = std::min(summary.min, event.value);
++        summary.max = std::max(summary.max, event.value);
++    }
++
++    std::vector<GroupSummary> result;
++    result.reserve(summaries.size());
++    for (auto& [key, summary] : summaries) {
++        summary.mean = summary.sum / static_cast<double>(summary.count);
++        result.push_back(GroupSummary{key, summary});
+     }
+     return result;
+ }

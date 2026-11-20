@@ -1,0 +1,100 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..c10881f 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -1,7 +1,11 @@
+ #include "streambench/rolling.hpp"
+ 
+ #include <algorithm>
++#include <cstdint>
++#include <limits>
++#include <numeric>
+ #include <stdexcept>
++#include <vector>
+ 
+ namespace streambench {
+ 
+@@ -15,24 +19,68 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+         }
+     }
+ 
+-    std::vector<RollingPoint> points;
+-    for (std::size_t i = 0; i < events.size(); ++i) {
+-        const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++    const auto expired = [&](std::size_t earlier, std::size_t current) {
++        // Unsigned subtraction represents the full distance between sorted
++        // signed timestamps, including when that distance exceeds INT64_MAX.
++        return static_cast<std::uint64_t>(events[current].timestamp) -
++                   static_cast<std::uint64_t>(events[earlier].timestamp) >=
++               static_cast<std::uint64_t>(window);
++    };
++
++    // A singleton needs no scratch allocation. For streams too large for the
++    // compact indices, retain the original constant-scratch algorithm.
++    if (events.size() <= 1 || events.size() > std::numeric_limits<std::uint32_t>::max()) {
++        std::vector<RollingPoint> points;
++        for (std::size_t i = 0; i < events.size(); ++i) {
++            RollingPoint point{0, events[i].value, events[i].value};
++            for (std::size_t j = i + 1; j-- > 0;) {
++                if (expired(j, i)) break;
++                if (events[j].key == events[i].key) {
++                    ++point.count;
++                    point.min = std::min(point.min, events[j].value);
++                    point.max = std::max(point.max, events[j].value);
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            points.push_back(point);
++        }
++        return points;
++    }
++
++    using Index = std::uint32_t;
++    std::vector<RollingPoint> points(events.size());
++    std::vector<Index> order(events.size());
++    std::vector<Index> queue(events.size());
++    std::iota(order.begin(), order.end(), Index{0});
++    std::sort(order.begin(), order.end(), [&](Index a, Index b) {
++        if (events[a].key != events[b].key) return events[a].key < events[b].key;
++        return a < b;
++    });
++
++    for (std::size_t begin = 0; begin < order.size();) {
++        std::size_t end = begin + 1;
++        while (end < order.size() && events[order[end]].key == events[order[begin]].key) ++end;
++
++        // Each queue holds candidate positions in time order. Discard equal
++        // values as well, so the most recent equal extremum is retained.
++        for (int pass = 0; pass < 2; ++pass) {
++            std::size_t head = 0, tail = 0, left = begin;
++            for (std::size_t pos = begin; pos < end; ++pos) {
++                const Index current = order[pos];
++                while (left < pos && expired(order[left], current)) ++left;
++                while (head < tail && expired(queue[head], current)) ++head;
++                while (head < tail && (pass == 0
++                           ? events[current].value <= events[queue[tail - 1]].value
++                           : events[current].value >= events[queue[tail - 1]].value)) --tail;
++                queue[tail++] = current;
++                if (pass == 0) {
++                    points[current].count = pos - left + 1;
++                    points[current].min = events[queue[head]].value;
++                } else {
++                    points[current].max = events[queue[head]].value;
++                }
+             }
+         }
+-        points.push_back(point);
++        begin = end;
+     }
+     return points;
+ }

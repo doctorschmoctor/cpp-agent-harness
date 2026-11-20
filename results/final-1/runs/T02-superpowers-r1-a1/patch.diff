@@ -1,0 +1,82 @@
+diff --git a/src/io/snapshot.cpp b/src/io/snapshot.cpp
+index c868c15..8cd9d9e 100644
+--- a/src/io/snapshot.cpp
++++ b/src/io/snapshot.cpp
+@@ -1,5 +1,6 @@
+ #include "streambench/snapshot.hpp"
+ 
++#include <bit>
+ #include <fstream>
+ #include <limits>
+ 
+@@ -12,6 +13,60 @@ namespace {
+ constexpr char kMagic[8] = {'S', 'B', 'S', 'N', 'A', 'P', '0', '1'};
+ constexpr std::uint32_t kVersion = 1;
+ 
++// Read from the file buffer directly, avoiding an istream sentry and a virtual
++// ByteSource call for every byte. Keep reads sequential so the first error and
++// the memory used for incomplete strings are unchanged.
++class SnapshotReader {
++public:
++    explicit SnapshotReader(std::streambuf* buffer) : buffer_(buffer) {}
++
++    std::uint8_t u8() {
++        std::streambuf::int_type value;
++        try {
++            value = buffer_->sbumpc();
++        } catch (...) {
++            throw SnapshotError("snapshot is truncated");
++        }
++        if (std::streambuf::traits_type::eq_int_type(value, std::streambuf::traits_type::eof())) {
++            throw SnapshotError("snapshot is truncated");
++        }
++        return static_cast<std::uint8_t>(std::streambuf::traits_type::to_char_type(value));
++    }
++
++    std::uint16_t u16() {
++        std::uint16_t value = u8();
++        return static_cast<std::uint16_t>(value | (static_cast<std::uint16_t>(u8()) << 8));
++    }
++    std::uint32_t u32() {
++        std::uint32_t value = 0;
++        for (int shift = 0; shift < 32; shift += 8) value |= static_cast<std::uint32_t>(u8()) << shift;
++        return value;
++    }
++    std::uint64_t u64() {
++        std::uint64_t value = 0;
++        for (int shift = 0; shift < 64; shift += 8) value |= static_cast<std::uint64_t>(u8()) << shift;
++        return value;
++    }
++    std::int64_t i64() { return static_cast<std::int64_t>(u64()); }
++    double f64() { return std::bit_cast<double>(u64()); }
++    std::string bytes(std::size_t count) {
++        std::string data;
++        for (std::size_t i = 0; i < count; ++i) data.push_back(static_cast<char>(u8()));
++        return data;
++    }
++    bool at_end() {
++        try {
++            return std::streambuf::traits_type::eq_int_type(buffer_->sgetc(), std::streambuf::traits_type::eof());
++        } catch (...) {
++            // istream::peek treats a read failure as EOF with its default exception mask.
++            return true;
++        }
++    }
++
++private:
++    std::streambuf* buffer_;
++};
++
+ void write_string(detail::ByteWriter& writer, const std::string& text) {
+     if (text.size() > std::numeric_limits<std::uint16_t>::max()) {
+         throw SnapshotError("string longer than 65535 bytes");
+@@ -48,8 +103,7 @@ std::vector<Event> read_snapshot(const std::filesystem::path& path) {
+     if (!in) {
+         throw SnapshotError("cannot open " + path.string());
+     }
+-    detail::StreamSource source(in);
+-    detail::ByteReader reader(source);
++    SnapshotReader reader(in.rdbuf());
+ 
+     for (char expected : kMagic) {
+         if (static_cast<char>(reader.u8()) != expected) {

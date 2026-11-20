@@ -1,0 +1,365 @@
+{
+  "method": "sum over threads of per-response token_usage_record (fallback: final token_count total) from CODEX_HOME/sessions rollouts",
+  "main_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+  "threads": {
+    "01a1f664-b111-7ac0-92ac-4e550132d65f": {
+      "thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+      "role": "main",
+      "source": "exec",
+      "subagent": null,
+      "parent_thread_id": null,
+      "cli_version": "0.167.0",
+      "files": [
+        "2026/11/20/rollout-2026-11-20T00-39-16-01a1f664-b111-7ac0-92ac-4e550132d65f.jsonl"
+      ],
+      "bad_lines": 0,
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "efforts": [
+        "high"
+      ],
+      "turn_contexts": 1,
+      "responses": 42,
+      "usage": {
+        "input_tokens": 1945334,
+        "cached_input_tokens": 1896064,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 8159,
+        "reasoning_output_tokens": 1403,
+        "total_tokens": 1953493
+      },
+      "usage_method": "token_usage_record",
+      "records_vs_token_count_consistent": true,
+      "tool_calls": {
+        "collaborationspawn_agent": 4,
+        "collaborationwait_agent": 1,
+        "exec": 34
+      },
+      "tool_calls_total": 39,
+      "spawn_agent_calls": 4
+    },
+    "01a1f664-dfc1-7371-8d7b-61ef2818301b": {
+      "thread_id": "01a1f664-dfc1-7371-8d7b-61ef2818301b",
+      "role": "subagent",
+      "source": {
+        "subagent": {
+          "thread_spawn": {
+            "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+            "depth": 1,
+            "agent_path": "/root/design_a",
+            "agent_nickname": "Wegener",
+            "agent_role": null
+          }
+        }
+      },
+      "subagent": {
+        "kind": "thread_spawn",
+        "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+        "depth": 1,
+        "agent_role": null,
+        "agent_nickname": "Wegener"
+      },
+      "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+      "cli_version": "0.167.0",
+      "files": [
+        "2026/11/20/rollout-2026-11-20T00-39-28-01a1f664-dfc1-7371-8d7b-61ef2818301b.jsonl"
+      ],
+      "bad_lines": 0,
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "efforts": [
+        "high"
+      ],
+      "turn_contexts": 2,
+      "responses": 4,
+      "usage": {
+        "input_tokens": 125955,
+        "cached_input_tokens": 122624,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 969,
+        "reasoning_output_tokens": 493,
+        "total_tokens": 126924
+      },
+      "usage_method": "token_usage_record",
+      "records_vs_token_count_consistent": true,
+      "tool_calls": {
+        "collaborationsend_message": 1,
+        "collaborationspawn_agent": 1,
+        "exec": 3
+      },
+      "tool_calls_total": 5,
+      "spawn_agent_calls": 1
+    },
+    "01a1f664-e754-7150-b878-013366f8adfa": {
+      "thread_id": "01a1f664-e754-7150-b878-013366f8adfa",
+      "role": "subagent",
+      "source": {
+        "subagent": {
+          "thread_spawn": {
+            "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+            "depth": 1,
+            "agent_path": "/root/design_b",
+            "agent_nickname": "Archimedes",
+            "agent_role": null
+          }
+        }
+      },
+      "subagent": {
+        "kind": "thread_spawn",
+        "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+        "depth": 1,
+        "agent_role": null,
+        "agent_nickname": "Archimedes"
+      },
+      "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+      "cli_version": "0.167.0",
+      "files": [
+        "2026/11/20/rollout-2026-11-20T00-39-30-01a1f664-e754-7150-b878-013366f8adfa.jsonl"
+      ],
+      "bad_lines": 0,
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "efforts": [
+        "high"
+      ],
+      "turn_contexts": 2,
+      "responses": 4,
+      "usage": {
+        "input_tokens": 124996,
+        "cached_input_tokens": 122496,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1007,
+        "reasoning_output_tokens": 569,
+        "total_tokens": 126003
+      },
+      "usage_method": "token_usage_record",
+      "records_vs_token_count_consistent": true,
+      "tool_calls": {
+        "collaborationsend_message": 1,
+        "collaborationspawn_agent": 2,
+        "exec": 3
+      },
+      "tool_calls_total": 6,
+      "spawn_agent_calls": 2
+    },
+    "01a1f664-eec5-71d2-a8bb-0d2067eb0a74": {
+      "thread_id": "01a1f664-eec5-71d2-a8bb-0d2067eb0a74",
+      "role": "subagent",
+      "source": {
+        "subagent": {
+          "thread_spawn": {
+            "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+            "depth": 1,
+            "agent_path": "/root/investigate",
+            "agent_nickname": "Gauss",
+            "agent_role": null
+          }
+        }
+      },
+      "subagent": {
+        "kind": "thread_spawn",
+        "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+        "depth": 1,
+        "agent_role": null,
+        "agent_nickname": "Gauss"
+      },
+      "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+      "cli_version": "0.167.0",
+      "files": [
+        "2026/11/20/rollout-2026-11-20T00-39-32-01a1f664-eec5-71d2-a8bb-0d2067eb0a74.jsonl"
+      ],
+      "bad_lines": 0,
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "efforts": [
+        "high"
+      ],
+      "turn_contexts": 2,
+      "responses": 7,
+      "usage": {
+        "input_tokens": 249241,
+        "cached_input_tokens": 238592,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 765,
+        "reasoning_output_tokens": 101,
+        "total_tokens": 250006
+      },
+      "usage_method": "token_usage_record",
+      "records_vs_token_count_consistent": true,
+      "tool_calls": {
+        "collaborationsend_message": 2,
+        "collaborationspawn_agent": 3,
+        "exec": 5
+      },
+      "tool_calls_total": 10,
+      "spawn_agent_calls": 3
+    },
+    "01a1f667-26c1-7eb0-8ad3-449b8495eea0": {
+      "thread_id": "01a1f667-26c1-7eb0-8ad3-449b8495eea0",
+      "role": "subagent",
+      "source": {
+        "subagent": {
+          "thread_spawn": {
+            "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+            "depth": 1,
+            "agent_path": "/root/review",
+            "agent_nickname": "Kuhn",
+            "agent_role": null
+          }
+        }
+      },
+      "subagent": {
+        "kind": "thread_spawn",
+        "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+        "depth": 1,
+        "agent_role": null,
+        "agent_nickname": "Kuhn"
+      },
+      "parent_thread_id": "01a1f664-b111-7ac0-92ac-4e550132d65f",
+      "cli_version": "0.167.0",
+      "files": [
+        "2026/11/20/rollout-2026-11-20T00-41-57-01a1f667-26c1-7eb0-8ad3-449b8495eea0.jsonl"
+      ],
+      "bad_lines": 0,
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "efforts": [
+        "high"
+      ],
+      "turn_contexts": 1,
+      "responses": 7,
+      "usage": {
+        "input_tokens": 134080,
+        "cached_input_tokens": 113280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1574,
+        "reasoning_output_tokens": 495,
+        "total_tokens": 135654
+      },
+      "usage_method": "token_usage_record",
+      "records_vs_token_count_consistent": true,
+      "tool_calls": {
+        "collaborationsend_message": 2,
+        "exec": 4
+      },
+      "tool_calls_total": 6,
+      "spawn_agent_calls": 0
+    }
+  },
+  "thread_count": 5,
+  "subagent_threads": 4,
+  "threads_without_usage": [],
+  "total": {
+    "input_tokens": 2579606,
+    "cached_input_tokens": 2493056,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 12474,
+    "reasoning_output_tokens": 3061,
+    "total_tokens": 2592080
+  },
+  "total_complete": true,
+  "served_models": [
+    "gpt-6.1-terra"
+  ],
+  "model_deviations": [],
+  "reconciliation": {
+    "status": "match_cumulative",
+    "rollout": {
+      "input_tokens": 1945334,
+      "cached_input_tokens": 1896064,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 8159,
+      "reasoning_output_tokens": 1403
+    },
+    "stream_last": {
+      "input_tokens": 1945334,
+      "cached_input_tokens": 1896064,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 8159,
+      "reasoning_output_tokens": 1403
+    },
+    "stream_sum": {
+      "input_tokens": 1945334,
+      "cached_input_tokens": 1896064,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 8159,
+      "reasoning_output_tokens": 1403
+    },
+    "all_invocations_completed": true,
+    "diff_vs_last": {
+      "input_tokens": 0,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 0,
+      "reasoning_output_tokens": 0
+    }
+  },
+  "tool_calls": {
+    "rollout_total_all_threads": 66,
+    "rollout_by_name": {
+      "collaborationsend_message": 6,
+      "collaborationspawn_agent": 10,
+      "collaborationwait_agent": 1,
+      "exec": 49
+    },
+    "stream_main_thread": {
+      "command_execution": 20,
+      "mcp_tool_call": 0,
+      "collab_tool_call": 1,
+      "file_change": 4
+    }
+  },
+  "subagent_calls": {
+    "spawn_agent_rollout": 10,
+    "spawn_agent_stream": 0,
+    "subagent_threads": 4
+  },
+  "cost_estimate": {
+    "label": "ESTIMATE at API list prices; runs are billed to a ChatGPT subscription",
+    "usd": 0.273573,
+    "complete": true,
+    "per_thread_usd": {
+      "01a1f664-b111-7ac0-92ac-4e550132d65f": 0.184868,
+      "01a1f664-dfc1-7371-8d7b-61ef2818301b": 0.014307,
+      "01a1f664-e754-7150-b878-013366f8adfa": 0.01366,
+      "01a1f664-eec5-71d2-a8bb-0d2067eb0a74": 0.026404,
+      "01a1f667-26c1-7eb0-8ad3-449b8495eea0": 0.034334
+    },
+    "price_source": "https://developers.openai.com/api/docs/pricing (Standard table, fetched 2026-11-17)",
+    "assumptions": [
+      "input_tokens includes cached_input_tokens and cache_write_input_tokens",
+      "output_tokens includes reasoning_output_tokens",
+      "cache writes priced at the 30-minute tier"
+    ],
+    "notes": []
+  },
+  "rate_limits_last": {
+    "timestamp": "2026-11-20T00:43:26.762Z",
+    "limit_id": "codex",
+    "limit_name": null,
+    "primary": {
+      "used_percent": 72.0,
+      "window_minutes": 300,
+      "resets_at": 1795141990
+    },
+    "secondary": {
+      "used_percent": 39.0,
+      "window_minutes": 10080,
+      "resets_at": 1795627668
+    },
+    "credits": {
+      "has_credits": false,
+      "unlimited": false,
+      "balance": "0"
+    },
+    "individual_limit": null,
+    "spend_control_reached": null,
+    "plan_type": "plus",
+    "rate_limit_reached_type": null
+  }
+}

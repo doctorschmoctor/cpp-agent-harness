@@ -1,0 +1,72 @@
+diff --git a/src/merge/merge.cpp b/src/merge/merge.cpp
+index 2a35fee..f240524 100644
+--- a/src/merge/merge.cpp
++++ b/src/merge/merge.cpp
+@@ -1,5 +1,7 @@
+ #include "streambench/merge.hpp"
+ 
++#include <algorithm>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -13,8 +15,58 @@ std::vector<Event> merge_shards(const std::vector<std::vector<Event>>& shards) {
+         }
+     }
+ 
+-    std::vector<std::size_t> next(shards.size(), 0);
++    const std::size_t count = shards.size();
++    // Encode a cursor as position * count + shard index, keeping the heap
++    // within the same one-size_t-per-shard allocation as the original scan.
++    bool encodable = true;
++    for (std::size_t s = 0; s < count; ++s) {
++        if (!shards[s].empty() &&
++            shards[s].size() - 1 > (std::numeric_limits<std::size_t>::max() - s) / count) {
++            encodable = false;
++            break;
++        }
++    }
++    std::vector<std::size_t> next(count, 0);
+     std::vector<Event> merged;
++    if (encodable && count != 0) {
++        std::size_t active = 0;
++        for (std::size_t s = 0; s < count; ++s) {
++            if (!shards[s].empty()) next[active++] = s;
++        }
++        const auto later = [&](std::size_t a, std::size_t b) {
++            const auto a_shard = a % count;
++            const auto b_shard = b % count;
++            const auto a_time = shards[a_shard][a / count].timestamp;
++            const auto b_time = shards[b_shard][b / count].timestamp;
++            return a_time != b_time ? a_time > b_time : a_shard > b_shard;
++        };
++        std::make_heap(next.begin(), next.begin() + active, later);
++        while (active != 0) {
++            const auto cursor = next[0];
++            const auto shard = cursor % count;
++            const auto position = cursor / count;
++            merged.push_back(shards[shard][position]);
++            std::size_t replacement;
++            if (position + 1 < shards[shard].size()) {
++                replacement = cursor + count;
++            } else {
++                replacement = next[--active];
++            }
++            if (active == 0) break;
++            // Replace the root and sift down once; the next event in a shard
++            // cannot precede the event just emitted.
++            std::size_t hole = 0;
++            while (hole < active / 2) {
++                std::size_t child = hole * 2 + 1;
++                if (child + 1 < active && later(next[child], next[child + 1])) ++child;
++                if (!later(replacement, next[child])) break;
++                next[hole] = next[child];
++                hole = child;
++            }
++            next[hole] = replacement;
++        }
++        return merged;
++    }
+     while (true) {
+         std::size_t best = shards.size();
+         for (std::size_t s = 0; s < shards.size(); ++s) {

@@ -1,0 +1,59 @@
+diff --git a/src/dedup/dedup.cpp b/src/dedup/dedup.cpp
+index 8044133..ee21449 100644
+--- a/src/dedup/dedup.cpp
++++ b/src/dedup/dedup.cpp
+@@ -1,28 +1,43 @@
+ #include "streambench/dedup.hpp"
+ 
++#include <bit>
++#include <cstdint>
+ #include <set>
+-#include <sstream>
+-#include <string>
+ 
+ namespace streambench {
+-
+ namespace {
+ 
+-std::string fingerprint(const Event& event) {
+-    std::ostringstream out;
+-    out << event.timestamp << '\x1f' << event.key.size() << ':' << event.key << '\x1f'
+-        << event.category.size() << ':' << event.category << '\x1f' << std::hexfloat << event.value
+-        << '\x1f' << event.flags;
+-    return out.str();
++// The old hexadecimal stream representation prints all NaNs of the same
++// sign alike, regardless of their payload or quiet/signaling bit.
++std::uint64_t value_key(double value) {
++    auto bits = std::bit_cast<std::uint64_t>(value);
++    constexpr std::uint64_t exponent = 0x7ff0000000000000ULL;
++    constexpr std::uint64_t fraction = 0x000fffffffffffffULL;
++    if ((bits & exponent) == exponent && (bits & fraction) != 0) {
++        bits = (bits & 0x8000000000000000ULL) | exponent | 1;
++    }
++    return bits;
+ }
+ 
++struct EventLess {
++    bool operator()(const Event* a, const Event* b) const {
++        if (a->timestamp != b->timestamp) return a->timestamp < b->timestamp;
++        if (const int order = a->key.compare(b->key); order != 0) return order < 0;
++        if (const int order = a->category.compare(b->category); order != 0) return order < 0;
++        const auto av = value_key(a->value);
++        const auto bv = value_key(b->value);
++        if (av != bv) return av < bv;
++        return a->flags < b->flags;
++    }
++};
++
+ }  // namespace
+ 
+ std::vector<Event> dedup_events(const std::vector<Event>& events) {
+-    std::set<std::string> seen;
++    std::set<const Event*, EventLess> seen;
+     std::vector<Event> unique;
+     for (const Event& event : events) {
+-        if (seen.insert(fingerprint(event)).second) {
++        if (seen.insert(&event).second) {
+             unique.push_back(event);
+         }
+     }

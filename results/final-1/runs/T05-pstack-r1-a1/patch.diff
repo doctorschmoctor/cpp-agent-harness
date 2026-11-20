@@ -1,0 +1,63 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..3006047 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -16,20 +16,47 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+     }
+ 
+     std::vector<RollingPoint> points;
++    points.reserve(events.size());
++    std::size_t left = 0;
++    const auto outside = [window](std::int64_t now, std::int64_t then) {
++        return static_cast<std::uint64_t>(now) - static_cast<std::uint64_t>(then) >=
++               static_cast<std::uint64_t>(window);
++    };
+     for (std::size_t i = 0; i < events.size(); ++i) {
+         const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++        while (left < i && outside(current.timestamp, events[left].timestamp)) {
++            ++left;
++        }
++
++        std::size_t previous = i;
++        while (previous > left) {
++            --previous;
++            if (events[previous].key == current.key) break;
++        }
++        RollingPoint point{1, current.value, current.value};
++        if (previous < i && events[previous].key == current.key) {
++            const RollingPoint& prior = points[previous];
++            point.count += prior.count;
++            bool rescan = false;
++            for (std::size_t j = left; j > 0;) {
++                const Event& expired = events[--j];
++                if (outside(events[previous].timestamp, expired.timestamp)) break;
++                if (expired.key == current.key) {
++                    --point.count;
++                    rescan |= expired.value == prior.min || expired.value == prior.max;
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            if (rescan) {
++                for (std::size_t j = i; j-- > left;) {
++                    const Event& earlier = events[j];
++                    if (earlier.key == current.key) {
++                        point.min = std::min(point.min, earlier.value);
++                        point.max = std::max(point.max, earlier.value);
++                    }
++                }
++            } else {
++                point.min = std::min(point.min, prior.min);
++                point.max = std::max(point.max, prior.max);
+             }
+         }
+         points.push_back(point);

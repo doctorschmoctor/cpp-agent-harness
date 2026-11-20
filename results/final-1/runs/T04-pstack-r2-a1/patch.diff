@@ -1,0 +1,23 @@
+diff --git a/src/group/group.cpp b/src/group/group.cpp
+index 854c40d..a1423e6 100644
+--- a/src/group/group.cpp
++++ b/src/group/group.cpp
+@@ -11,12 +11,13 @@ EventGroups group_by_key(const std::vector<Event>& events) {
+ }
+ 
+ std::vector<GroupSummary> summarize_by_key(const std::vector<Event>& events) {
++    std::map<std::string, std::vector<double>> values_by_key;
++    for (const Event& event : events) {
++        values_by_key[event.key].push_back(event.value);
++    }
++
+     std::vector<GroupSummary> result;
+-    for (const auto& [key, group] : group_by_key(events)) {
+-        std::vector<double> values;
+-        for (const Event& event : group) {
+-            values.push_back(event.value);
+-        }
++    for (const auto& [key, values] : values_by_key) {
+         result.push_back(GroupSummary{key, summarize(values)});
+     }
+     return result;

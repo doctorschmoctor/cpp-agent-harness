@@ -1,0 +1,34 @@
+diff --git a/src/io/byte_stream.cpp b/src/io/byte_stream.cpp
+index 67136da..6cf3b0e 100644
+--- a/src/io/byte_stream.cpp
++++ b/src/io/byte_stream.cpp
+@@ -7,12 +7,26 @@
+ namespace streambench::detail {
+ 
+ int StreamSource::next() {
+-    int c = in_.get();
+-    return c == std::istream::traits_type::eof() ? -1 : c;
++    // The file buffer already handles buffering; avoid constructing an
++    // istream sentry and updating stream state for every byte.
++    try {
++        auto c = in_.rdbuf()->sbumpc();
++        return std::istream::traits_type::eq_int_type(c, std::istream::traits_type::eof())
++                   ? -1 : std::istream::traits_type::to_char_type(c) & 0xff;
++    } catch (...) {
++        // istream::get() treats stream-buffer failures as EOF by default.
++        return -1;
++    }
+ }
+ 
+ bool StreamSource::at_end() {
+-    return in_.peek() == std::istream::traits_type::eof();
++    try {
++        return std::istream::traits_type::eq_int_type(
++            in_.rdbuf()->sgetc(), std::istream::traits_type::eof());
++    } catch (...) {
++        // Match istream::peek() when the underlying read fails.
++        return true;
++    }
+ }
+ 
+ std::uint8_t ByteReader::u8() {

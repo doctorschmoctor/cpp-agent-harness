@@ -1,0 +1,598 @@
+{
+  "seed": 1217292026,
+  "tasks": [
+    "T02",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+    "T10",
+    "T11"
+  ],
+  "conditions": [
+    "none",
+    "cpph",
+    "pstack",
+    "superpowers"
+  ],
+  "repeats": 2,
+  "slots": [
+    {
+      "index": 0,
+      "task": "T02",
+      "condition": "none",
+      "repeat": 1,
+      "block": 0,
+      "position": 0,
+      "slot_id": "T02-none-r1"
+    },
+    {
+      "index": 1,
+      "task": "T02",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 0,
+      "position": 1,
+      "slot_id": "T02-superpowers-r1"
+    },
+    {
+      "index": 2,
+      "task": "T02",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 0,
+      "position": 2,
+      "slot_id": "T02-cpph-r1"
+    },
+    {
+      "index": 3,
+      "task": "T02",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 0,
+      "position": 3,
+      "slot_id": "T02-pstack-r1"
+    },
+    {
+      "index": 4,
+      "task": "T06",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 1,
+      "position": 0,
+      "slot_id": "T06-superpowers-r1"
+    },
+    {
+      "index": 5,
+      "task": "T06",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 1,
+      "position": 1,
+      "slot_id": "T06-cpph-r1"
+    },
+    {
+      "index": 6,
+      "task": "T06",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 1,
+      "position": 2,
+      "slot_id": "T06-pstack-r1"
+    },
+    {
+      "index": 7,
+      "task": "T06",
+      "condition": "none",
+      "repeat": 1,
+      "block": 1,
+      "position": 3,
+      "slot_id": "T06-none-r1"
+    },
+    {
+      "index": 8,
+      "task": "T11",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 2,
+      "position": 0,
+      "slot_id": "T11-cpph-r1"
+    },
+    {
+      "index": 9,
+      "task": "T11",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 2,
+      "position": 1,
+      "slot_id": "T11-pstack-r1"
+    },
+    {
+      "index": 10,
+      "task": "T11",
+      "condition": "none",
+      "repeat": 1,
+      "block": 2,
+      "position": 2,
+      "slot_id": "T11-none-r1"
+    },
+    {
+      "index": 11,
+      "task": "T11",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 2,
+      "position": 3,
+      "slot_id": "T11-superpowers-r1"
+    },
+    {
+      "index": 12,
+      "task": "T10",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 3,
+      "position": 0,
+      "slot_id": "T10-pstack-r1"
+    },
+    {
+      "index": 13,
+      "task": "T10",
+      "condition": "none",
+      "repeat": 1,
+      "block": 3,
+      "position": 1,
+      "slot_id": "T10-none-r1"
+    },
+    {
+      "index": 14,
+      "task": "T10",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 3,
+      "position": 2,
+      "slot_id": "T10-superpowers-r1"
+    },
+    {
+      "index": 15,
+      "task": "T10",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 3,
+      "position": 3,
+      "slot_id": "T10-cpph-r1"
+    },
+    {
+      "index": 16,
+      "task": "T04",
+      "condition": "none",
+      "repeat": 1,
+      "block": 4,
+      "position": 0,
+      "slot_id": "T04-none-r1"
+    },
+    {
+      "index": 17,
+      "task": "T04",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 4,
+      "position": 1,
+      "slot_id": "T04-superpowers-r1"
+    },
+    {
+      "index": 18,
+      "task": "T04",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 4,
+      "position": 2,
+      "slot_id": "T04-cpph-r1"
+    },
+    {
+      "index": 19,
+      "task": "T04",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 4,
+      "position": 3,
+      "slot_id": "T04-pstack-r1"
+    },
+    {
+      "index": 20,
+      "task": "T07",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 5,
+      "position": 0,
+      "slot_id": "T07-superpowers-r1"
+    },
+    {
+      "index": 21,
+      "task": "T07",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 5,
+      "position": 1,
+      "slot_id": "T07-cpph-r1"
+    },
+    {
+      "index": 22,
+      "task": "T07",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 5,
+      "position": 2,
+      "slot_id": "T07-pstack-r1"
+    },
+    {
+      "index": 23,
+      "task": "T07",
+      "condition": "none",
+      "repeat": 1,
+      "block": 5,
+      "position": 3,
+      "slot_id": "T07-none-r1"
+    },
+    {
+      "index": 24,
+      "task": "T08",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 6,
+      "position": 0,
+      "slot_id": "T08-cpph-r1"
+    },
+    {
+      "index": 25,
+      "task": "T08",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 6,
+      "position": 1,
+      "slot_id": "T08-pstack-r1"
+    },
+    {
+      "index": 26,
+      "task": "T08",
+      "condition": "none",
+      "repeat": 1,
+      "block": 6,
+      "position": 2,
+      "slot_id": "T08-none-r1"
+    },
+    {
+      "index": 27,
+      "task": "T08",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 6,
+      "position": 3,
+      "slot_id": "T08-superpowers-r1"
+    },
+    {
+      "index": 28,
+      "task": "T05",
+      "condition": "pstack",
+      "repeat": 1,
+      "block": 7,
+      "position": 0,
+      "slot_id": "T05-pstack-r1"
+    },
+    {
+      "index": 29,
+      "task": "T05",
+      "condition": "none",
+      "repeat": 1,
+      "block": 7,
+      "position": 1,
+      "slot_id": "T05-none-r1"
+    },
+    {
+      "index": 30,
+      "task": "T05",
+      "condition": "superpowers",
+      "repeat": 1,
+      "block": 7,
+      "position": 2,
+      "slot_id": "T05-superpowers-r1"
+    },
+    {
+      "index": 31,
+      "task": "T05",
+      "condition": "cpph",
+      "repeat": 1,
+      "block": 7,
+      "position": 3,
+      "slot_id": "T05-cpph-r1"
+    },
+    {
+      "index": 32,
+      "task": "T02",
+      "condition": "none",
+      "repeat": 2,
+      "block": 8,
+      "position": 0,
+      "slot_id": "T02-none-r2"
+    },
+    {
+      "index": 33,
+      "task": "T02",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 8,
+      "position": 1,
+      "slot_id": "T02-superpowers-r2"
+    },
+    {
+      "index": 34,
+      "task": "T02",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 8,
+      "position": 2,
+      "slot_id": "T02-cpph-r2"
+    },
+    {
+      "index": 35,
+      "task": "T02",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 8,
+      "position": 3,
+      "slot_id": "T02-pstack-r2"
+    },
+    {
+      "index": 36,
+      "task": "T08",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 9,
+      "position": 0,
+      "slot_id": "T08-superpowers-r2"
+    },
+    {
+      "index": 37,
+      "task": "T08",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 9,
+      "position": 1,
+      "slot_id": "T08-cpph-r2"
+    },
+    {
+      "index": 38,
+      "task": "T08",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 9,
+      "position": 2,
+      "slot_id": "T08-pstack-r2"
+    },
+    {
+      "index": 39,
+      "task": "T08",
+      "condition": "none",
+      "repeat": 2,
+      "block": 9,
+      "position": 3,
+      "slot_id": "T08-none-r2"
+    },
+    {
+      "index": 40,
+      "task": "T10",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 10,
+      "position": 0,
+      "slot_id": "T10-cpph-r2"
+    },
+    {
+      "index": 41,
+      "task": "T10",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 10,
+      "position": 1,
+      "slot_id": "T10-pstack-r2"
+    },
+    {
+      "index": 42,
+      "task": "T10",
+      "condition": "none",
+      "repeat": 2,
+      "block": 10,
+      "position": 2,
+      "slot_id": "T10-none-r2"
+    },
+    {
+      "index": 43,
+      "task": "T10",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 10,
+      "position": 3,
+      "slot_id": "T10-superpowers-r2"
+    },
+    {
+      "index": 44,
+      "task": "T05",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 11,
+      "position": 0,
+      "slot_id": "T05-pstack-r2"
+    },
+    {
+      "index": 45,
+      "task": "T05",
+      "condition": "none",
+      "repeat": 2,
+      "block": 11,
+      "position": 1,
+      "slot_id": "T05-none-r2"
+    },
+    {
+      "index": 46,
+      "task": "T05",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 11,
+      "position": 2,
+      "slot_id": "T05-superpowers-r2"
+    },
+    {
+      "index": 47,
+      "task": "T05",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 11,
+      "position": 3,
+      "slot_id": "T05-cpph-r2"
+    },
+    {
+      "index": 48,
+      "task": "T11",
+      "condition": "none",
+      "repeat": 2,
+      "block": 12,
+      "position": 0,
+      "slot_id": "T11-none-r2"
+    },
+    {
+      "index": 49,
+      "task": "T11",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 12,
+      "position": 1,
+      "slot_id": "T11-superpowers-r2"
+    },
+    {
+      "index": 50,
+      "task": "T11",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 12,
+      "position": 2,
+      "slot_id": "T11-cpph-r2"
+    },
+    {
+      "index": 51,
+      "task": "T11",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 12,
+      "position": 3,
+      "slot_id": "T11-pstack-r2"
+    },
+    {
+      "index": 52,
+      "task": "T04",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 13,
+      "position": 0,
+      "slot_id": "T04-superpowers-r2"
+    },
+    {
+      "index": 53,
+      "task": "T04",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 13,
+      "position": 1,
+      "slot_id": "T04-cpph-r2"
+    },
+    {
+      "index": 54,
+      "task": "T04",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 13,
+      "position": 2,
+      "slot_id": "T04-pstack-r2"
+    },
+    {
+      "index": 55,
+      "task": "T04",
+      "condition": "none",
+      "repeat": 2,
+      "block": 13,
+      "position": 3,
+      "slot_id": "T04-none-r2"
+    },
+    {
+      "index": 56,
+      "task": "T07",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 14,
+      "position": 0,
+      "slot_id": "T07-cpph-r2"
+    },
+    {
+      "index": 57,
+      "task": "T07",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 14,
+      "position": 1,
+      "slot_id": "T07-pstack-r2"
+    },
+    {
+      "index": 58,
+      "task": "T07",
+      "condition": "none",
+      "repeat": 2,
+      "block": 14,
+      "position": 2,
+      "slot_id": "T07-none-r2"
+    },
+    {
+      "index": 59,
+      "task": "T07",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 14,
+      "position": 3,
+      "slot_id": "T07-superpowers-r2"
+    },
+    {
+      "index": 60,
+      "task": "T06",
+      "condition": "pstack",
+      "repeat": 2,
+      "block": 15,
+      "position": 0,
+      "slot_id": "T06-pstack-r2"
+    },
+    {
+      "index": 61,
+      "task": "T06",
+      "condition": "none",
+      "repeat": 2,
+      "block": 15,
+      "position": 1,
+      "slot_id": "T06-none-r2"
+    },
+    {
+      "index": 62,
+      "task": "T06",
+      "condition": "superpowers",
+      "repeat": 2,
+      "block": 15,
+      "position": 2,
+      "slot_id": "T06-superpowers-r2"
+    },
+    {
+      "index": 63,
+      "task": "T06",
+      "condition": "cpph",
+      "repeat": 2,
+      "block": 15,
+      "position": 3,
+      "slot_id": "T06-cpph-r2"
+    }
+  ]
+}

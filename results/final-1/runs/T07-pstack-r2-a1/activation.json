@@ -1,0 +1,111 @@
+{
+  "condition": "pstack",
+  "entry_skill": "poteto-mode",
+  "skills_catalog": {
+    "present": true,
+    "skills": [
+      "architect",
+      "arena",
+      "automate-me",
+      "babysit",
+      "benchmark-checklist",
+      "blast-radius",
+      "bro",
+      "correct",
+      "create-verification-skill",
+      "deslop",
+      "figure-it-out",
+      "fix-ci",
+      "fix-merge-conflicts",
+      "get-pr-comments",
+      "how",
+      "interrogate",
+      "maintain-verification-skill",
+      "make-pr-easy-to-review",
+      "no-comments",
+      "poteto-mode",
+      "principle-attack-the-premise",
+      "principle-boundary-discipline",
+      "principle-build-the-lever",
+      "principle-encode-lessons-in-structure",
+      "principle-exhaust-the-design-space",
+      "principle-experience-first",
+      "principle-explain-the-number",
+      "principle-fix-root-causes",
+      "principle-foundational-thinking",
+      "principle-guard-the-context-window",
+      "principle-laziness-protocol",
+      "principle-make-operations-idempotent",
+      "principle-migrate-callers-then-delete-legacy-apis",
+      "principle-minimize-reader-load",
+      "principle-model-the-domain",
+      "principle-never-block-on-the-human",
+      "principle-outcome-oriented-execution",
+      "principle-prove-it-works",
+      "principle-redesign-from-first-principles",
+      "principle-separate-before-serializing-shared-state",
+      "principle-sequence-verifiable-units",
+      "principle-subtract-before-you-add",
+      "principle-test-behavior-not-implementation",
+      "principle-type-system-discipline",
+      "recall",
+      "reflect",
+      "setup-pstack",
+      "show-me-your-work",
+      "swarm",
+      "tdd",
+      "teach",
+      "technical-writing",
+      "thermo-nuclear-code-quality-review",
+      "typescript-best-practices",
+      "unslop",
+      "what-did-i-get-done",
+      "why"
+    ],
+    "blocks": 2
+  },
+  "entry_skill_in_catalog": true,
+  "skill_injections": [
+    "poteto-mode"
+  ],
+  "entry_skill_injected": true,
+  "skill_files_read": {
+    "benchmark-checklist": [
+      "SKILL.md"
+    ],
+    "how": [
+      "SKILL.md"
+    ],
+    "poteto-mode": [
+      "playbooks/autonomous-run.md",
+      "playbooks/perf-issue.md",
+      "references/codex-tools.md"
+    ],
+    "principle-model-the-domain": [
+      "SKILL.md"
+    ],
+    "principle-prove-it-works": [
+      "SKILL.md"
+    ],
+    "show-me-your-work": [
+      "SKILL.md",
+      "scripts/log.sh"
+    ],
+    "unslop": [
+      "SKILL.md"
+    ]
+  },
+  "entry_skill_read": true,
+  "cpph_cli_invocations": {},
+  "cpph_mcp_calls_main_stream": [],
+  "cpph_mcp_calls_rollout": {},
+  "main_threads": 1,
+  "workspace": {
+    "git_refs_moved": {
+      "branches": 1,
+      "moved": {}
+    }
+  },
+  "activated": true,
+  "activated_rule": "$poteto-mode injected or a pstack skill file opened"
+}

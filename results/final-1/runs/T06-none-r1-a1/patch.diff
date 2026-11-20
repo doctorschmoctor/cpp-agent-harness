@@ -1,0 +1,39 @@
+diff --git a/src/window/sliding_window.cpp b/src/window/sliding_window.cpp
+index 668aeb0..1a1af41 100644
+--- a/src/window/sliding_window.cpp
++++ b/src/window/sliding_window.cpp
+@@ -1,6 +1,7 @@
+ #include "streambench/window.hpp"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -23,12 +24,24 @@ double SlidingWindow::median() const {
+         throw std::logic_error("median of an empty window");
+     }
+     std::vector<double> sorted = values_;
+-    std::sort(sorted.begin(), sorted.end());
+     std::size_t middle = sorted.size() / 2;
++    // Sorting equivalent values can select a particular signed zero, and NaNs
++    // do not have a total order under operator<. Keep the original sort for
++    // those cases so that their results continue to match the previous code.
++    if (std::any_of(sorted.begin(), sorted.end(), [](double value) {
++            return std::isnan(value) || (value == 0.0 && std::signbit(value));
++        })) {
++        std::sort(sorted.begin(), sorted.end());
++        if (sorted.size() % 2 == 1) {
++            return sorted[middle];
++        }
++        return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    }
++    std::nth_element(sorted.begin(), sorted.begin() + middle, sorted.end());
+     if (sorted.size() % 2 == 1) {
+         return sorted[middle];
+     }
+-    return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    return (*std::max_element(sorted.begin(), sorted.begin() + middle) + sorted[middle]) / 2.0;
+ }
+ 
+ }  // namespace streambench

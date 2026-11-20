@@ -1,0 +1,57 @@
+diff --git a/src/core/event.cpp b/src/core/event.cpp
+index cc580c7..a733ccb 100644
+--- a/src/core/event.cpp
++++ b/src/core/event.cpp
+@@ -1,12 +1,9 @@
+-#include "streambench/event.hpp"
++#include "core/event_order.hpp"
+ 
+ namespace streambench {
+ 
+ bool event_before(Event lhs, Event rhs) {
+-    if (lhs.timestamp != rhs.timestamp) {
+-        return lhs.timestamp < rhs.timestamp;
+-    }
+-    return lhs.key < rhs.key;
++    return detail::event_before(lhs, rhs);
+ }
+ 
+ }  // namespace streambench
+diff --git a/src/core/event_order.hpp b/src/core/event_order.hpp
+new file mode 100644
+index 0000000..ad06e1e
+--- /dev/null
++++ b/src/core/event_order.hpp
+@@ -0,0 +1,14 @@
++#pragma once
++
++#include "streambench/event.hpp"
++
++namespace streambench::detail {
++
++inline bool event_before(const Event& lhs, const Event& rhs) {
++    if (lhs.timestamp != rhs.timestamp) {
++        return lhs.timestamp < rhs.timestamp;
++    }
++    return lhs.key < rhs.key;
++}
++
++}  // namespace streambench::detail
+diff --git a/src/order/sort.cpp b/src/order/sort.cpp
+index 562af58..f7575f2 100644
+--- a/src/order/sort.cpp
++++ b/src/order/sort.cpp
+@@ -1,11 +1,12 @@
+ #include "streambench/order.hpp"
++#include "core/event_order.hpp"
+ 
+ #include <algorithm>
+ 
+ namespace streambench {
+ 
+ void sort_events(std::vector<Event>& events) {
+-    std::stable_sort(events.begin(), events.end(), event_before);
++    std::stable_sort(events.begin(), events.end(), detail::event_before);
+ }
+ 
+ }  // namespace streambench

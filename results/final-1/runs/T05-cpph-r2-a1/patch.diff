@@ -1,0 +1,107 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..d97a1d8 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -1,6 +1,8 @@
+ #include "streambench/rolling.hpp"
+ 
+ #include <algorithm>
++#include <array>
++#include <numeric>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -15,24 +17,78 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+         }
+     }
+ 
+-    std::vector<RollingPoint> points;
+-    for (std::size_t i = 0; i < events.size(); ++i) {
+-        const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++    // The small-input path also avoids an index allocation for a single event.
++    if (events.size() < 32) {
++        std::vector<RollingPoint> points;
++        for (std::size_t i = 0; i < events.size(); ++i) {
++            const Event& current = events[i];
++            RollingPoint point;
++            point.min = point.max = current.value;
++            for (std::size_t j = i + 1; j-- > 0;) {
++                const Event& earlier = events[j];
++                if (static_cast<std::uint64_t>(current.timestamp) - static_cast<std::uint64_t>(earlier.timestamp) >= static_cast<std::uint64_t>(window)) break;
++                if (earlier.key == current.key) {
++                    ++point.count;
++                    point.min = std::min(point.min, earlier.value);
++                    point.max = std::max(point.max, earlier.value);
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            points.push_back(point);
++        }
++        return points;
++    }
++
++    // Sorting indices groups each key while retaining chronological order.  The
++    // result is allocated exactly once; together with the index it is smaller
++    // than the old vector's peak during geometric growth.
++    std::vector<RollingPoint> points(events.size());
++    std::vector<std::size_t> order(events.size());
++    std::iota(order.begin(), order.end(), 0);
++    std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
++        const int comparison = events[a].key.compare(events[b].key);
++        return comparison == 0 ? a < b : comparison < 0;
++    });
++
++    struct Extrema { double min, max; };
++    std::array<Extrema, 256> blocks;
++    for (std::size_t begin = 0; begin < order.size();) {
++        std::size_t end = begin + 1;
++        while (end < order.size() && events[order[begin]].key == events[order[end]].key) ++end;
++        const std::size_t length = end - begin;
++        const std::size_t block_size = std::max<std::size_t>(16, (length + 255) / 256);
++        for (std::size_t b = 0; b * block_size < length; ++b) {
++            const std::size_t first = begin + b * block_size;
++            const std::size_t last = std::min(end, first + block_size);
++            Extrema e{events[order[last - 1]].value, events[order[last - 1]].value};
++            for (std::size_t j = last - 1; j-- > first;) {
++                const double v = events[order[j]].value;
++                e.min = std::min(e.min, v);
++                e.max = std::max(e.max, v);
++            }
++            blocks[b] = e;
++        }
++        std::size_t head = begin;
++        for (std::size_t i = begin; i < end; ++i) {
++            const Event& current = events[order[i]];
++            while (static_cast<std::uint64_t>(current.timestamp) - static_cast<std::uint64_t>(events[order[head]].timestamp) >= static_cast<std::uint64_t>(window)) ++head;
++            RollingPoint point{i - head + 1, current.value, current.value};
++            std::size_t j = i;
++            while (j > head) {
++                const std::size_t offset = j - begin;
++                if (offset % block_size == 0 && j - head >= block_size) {
++                    const Extrema& e = blocks[offset / block_size - 1];
++                    point.min = std::min(point.min, e.min);
++                    point.max = std::max(point.max, e.max);
++                    j -= block_size;
++                } else {
++                    const double v = events[order[--j]].value;
++                    point.min = std::min(point.min, v);
++                    point.max = std::max(point.max, v);
++                }
+             }
++            points[order[i]] = point;
+         }
+-        points.push_back(point);
++        begin = end;
+     }
+     return points;
+ }

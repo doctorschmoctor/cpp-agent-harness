@@ -1,0 +1,64 @@
+diff --git a/src/dedup/dedup.cpp b/src/dedup/dedup.cpp
+index 8044133..c4890d5 100644
+--- a/src/dedup/dedup.cpp
++++ b/src/dedup/dedup.cpp
+@@ -1,28 +1,47 @@
+ #include "streambench/dedup.hpp"
+ 
+-#include <set>
+-#include <sstream>
+-#include <string>
++#include <bit>
++#include <cstdint>
++#include <functional>
++#include <unordered_set>
+ 
+ namespace streambench {
+-
+ namespace {
+ 
+-std::string fingerprint(const Event& event) {
+-    std::ostringstream out;
+-    out << event.timestamp << '\x1f' << event.key.size() << ':' << event.key << '\x1f'
+-        << event.category.size() << ':' << event.category << '\x1f' << std::hexfloat << event.value
+-        << '\x1f' << event.flags;
+-    return out.str();
++std::uint64_t value_bits(double value) {
++    return std::bit_cast<std::uint64_t>(value);
+ }
+ 
++struct EventHash {
++    std::size_t operator()(const Event* event) const {
++        std::size_t hash = std::hash<std::int64_t>{}(event->timestamp);
++        const auto combine = [&hash](std::size_t part) {
++            hash ^= part + std::size_t{0x9e3779b9} + (hash << 6) + (hash >> 2);
++        };
++        combine(std::hash<std::string>{}(event->key));
++        combine(std::hash<std::string>{}(event->category));
++        combine(std::hash<std::uint64_t>{}(value_bits(event->value)));
++        combine(std::hash<std::uint32_t>{}(event->flags));
++        return hash;
++    }
++};
++
++struct EventEqual {
++    bool operator()(const Event* lhs, const Event* rhs) const {
++        return lhs->timestamp == rhs->timestamp && lhs->key == rhs->key &&
++               lhs->category == rhs->category && value_bits(lhs->value) == value_bits(rhs->value) &&
++               lhs->flags == rhs->flags;
++    }
++};
++
+ }  // namespace
+ 
+ std::vector<Event> dedup_events(const std::vector<Event>& events) {
+-    std::set<std::string> seen;
++    // The input outlives the table, so the table need only store pointers.
++    std::unordered_set<const Event*, EventHash, EventEqual> seen;
+     std::vector<Event> unique;
+     for (const Event& event : events) {
+-        if (seen.insert(fingerprint(event)).second) {
++        if (seen.insert(&event).second) {
+             unique.push_back(event);
+         }
+     }

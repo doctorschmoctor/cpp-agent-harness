@@ -1,0 +1,58 @@
+{
+  "condition": "superpowers",
+  "entry_skill": "using-superpowers",
+  "skills_catalog": {
+    "present": true,
+    "skills": [
+      "brainstorming",
+      "diagnosing-superpowers",
+      "dispatching-parallel-agents",
+      "executing-plans",
+      "finishing-a-development-branch",
+      "receiving-code-review",
+      "requesting-code-review",
+      "subagent-driven-development",
+      "systematic-debugging",
+      "test-driven-development",
+      "using-git-worktrees",
+      "using-superpowers",
+      "verification-before-completion",
+      "writing-plans",
+      "writing-skills"
+    ],
+    "blocks": 1
+  },
+  "entry_skill_in_catalog": true,
+  "skill_injections": [],
+  "entry_skill_injected": false,
+  "skill_files_read": {
+    "brainstorming": [
+      "SKILL.md"
+    ],
+    "test-driven-development": [
+      "SKILL.md"
+    ],
+    "using-superpowers": [
+      "SKILL.md"
+    ],
+    "verification-before-completion": [
+      "SKILL.md"
+    ],
+    "writing-plans": [
+      "SKILL.md"
+    ]
+  },
+  "entry_skill_read": true,
+  "cpph_cli_invocations": {},
+  "cpph_mcp_calls_main_stream": [],
+  "cpph_mcp_calls_rollout": {},
+  "main_threads": 1,
+  "workspace": {
+    "git_refs_moved": {
+      "branches": 1,
+      "moved": {}
+    }
+  },
+  "activated": true,
+  "activated_rule": "at least one skill file under ~/.agents/skills opened"
+}

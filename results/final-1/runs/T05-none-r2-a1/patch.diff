@@ -1,0 +1,136 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..838effc 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -1,6 +1,8 @@
+ #include "streambench/rolling.hpp"
+ 
+ #include <algorithm>
++#include <cstdint>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -15,24 +17,107 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+         }
+     }
+ 
+-    std::vector<RollingPoint> points;
+-    for (std::size_t i = 0; i < events.size(); ++i) {
+-        const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++    // For sizes whose indices and counts cannot share a size_t, retain the
++    // constant-workspace scan. Such a result would already be enormous.
++    if (!events.empty() && events.size() > std::numeric_limits<std::size_t>::max() / events.size()) {
++        std::vector<RollingPoint> result;
++        for (std::size_t i = 0; i < events.size(); ++i) {
++            RollingPoint point;
++            point.min = point.max = events[i].value;
++            for (std::size_t j = i + 1; j-- > 0;) {
++                if (static_cast<std::uint64_t>(events[i].timestamp) -
++                    static_cast<std::uint64_t>(events[j].timestamp) >= static_cast<std::uint64_t>(window)) break;
++                if (events[j].key == events[i].key) {
++                    ++point.count;
++                    point.min = std::min(point.min, events[j].value);
++                    point.max = std::max(point.max, events[j].value);
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            result.push_back(point);
++        }
++        return result;
++    }
++
++    // Keep original indices in the result buffer while grouping keys. This
++    // avoids allocating an index or a queue for every event in the window.
++    std::vector<RollingPoint> points(events.size());
++    for (std::size_t i = 0; i < points.size(); ++i) points[i].count = i;
++    auto key_order = [&](const RollingPoint& a, const RollingPoint& b) {
++        const auto& ak = events[a.count].key;
++        const auto& bk = events[b.count].key;
++        return ak < bk || (ak == bk && a.count < b.count);
++    };
++    std::make_heap(points.begin(), points.end(), key_order);
++    std::sort_heap(points.begin(), points.end(), key_order);
++
++    for (std::size_t begin = 0; begin < points.size();) {
++        std::size_t end = begin + 1;
++        while (end < points.size() && events[points[begin].count].key == events[points[end].count].key) ++end;
++        const std::size_t size = end - begin;
++        // ceil(sqrt(size)), without floating point or overflowing a product.
++        std::size_t block = 1;
++        while (block < size / block || (block == size / block && size % block != 0)) ++block;
++        const std::size_t scratch = end - block;
++        const std::size_t blocks = size / block + (size % block != 0);
++
++        // The final block of result slots holds summaries until the earlier
++        // results are complete. Each summary prefers the newest equal value.
++        for (std::size_t b = 0; b < blocks; ++b) {
++            const std::size_t first = begin + b * block;
++            const std::size_t last = first + std::min(block, end - first);
++            double lo = events[points[first].count].value;
++            double hi = lo;
++            for (std::size_t j = first + 1; j < last; ++j) {
++                const double value = events[points[j].count].value;
++                lo = std::min(value, lo);
++                hi = std::max(value, hi);
+             }
++            points[scratch + b].min = lo;
++            points[scratch + b].max = hi;
+         }
+-        points.push_back(point);
++
++        std::size_t left = begin;
++        for (std::size_t i = begin; i < end; ++i) {
++            const auto now = events[points[i].count].timestamp;
++            // Unsigned subtraction also handles the full signed timestamp range.
++            while (left < i && static_cast<std::uint64_t>(now) -
++                       static_cast<std::uint64_t>(events[points[left].count % events.size()].timestamp) >=
++                       static_cast<std::uint64_t>(window)) ++left;
++            double lo = events[points[i].count].value;
++            double hi = lo;
++            auto add = [&](double minimum, double maximum) {
++                lo = std::min(lo, minimum);
++                hi = std::max(hi, maximum);
++            };
++            // Traverse newest to oldest so equal values retain the newest sign.
++            std::size_t j = i + 1;
++            while (j > left) {
++                if (i < scratch && (j - begin) % block == 0 && j - left >= block) {
++                    const auto& summary = points[scratch + (j - begin) / block - 1];
++                    add(summary.min, summary.max);
++                    j -= block;
++                } else {
++                    --j;
++                    const double value = events[points[j].count % events.size()].value;
++                    add(value, value);
++                }
++            }
++            points[i].min = lo;
++            points[i].max = hi;
++            // Pack the original index and count together until the final sort.
++            points[i].count += events.size() * (i - left);
++        }
++        begin = end;
++    }
++
++    const std::size_t n = events.size();
++    if (n != 0) {
++        auto index_order = [n](const RollingPoint& a, const RollingPoint& b) {
++            return a.count % n < b.count % n;
++        };
++        std::make_heap(points.begin(), points.end(), index_order);
++        std::sort_heap(points.begin(), points.end(), index_order);
++        for (auto& point : points) point.count = point.count / n + 1;
+     }
+     return points;
+ }

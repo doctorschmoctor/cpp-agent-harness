@@ -1,0 +1,122 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..03cdfe2 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -1,6 +1,8 @@
+ #include "streambench/rolling.hpp"
+ 
+ #include <algorithm>
++#include <cstdint>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -15,25 +17,93 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+         }
+     }
+ 
+-    std::vector<RollingPoint> points;
+-    for (std::size_t i = 0; i < events.size(); ++i) {
+-        const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++    const std::size_t n = events.size();
++    if (n == 0) return {};
++
++    // Each slot temporarily holds an event index and, later, its window count.
++    // For an exceptionally large input where those cannot both be packed in a
++    // size_t, retain the original constant-workspace algorithm.
++    if (n > std::numeric_limits<std::size_t>::max() / n) {
++        std::vector<RollingPoint> points;
++        for (std::size_t i = 0; i < n; ++i) {
++            RollingPoint point{0, events[i].value, events[i].value};
++            for (std::size_t j = i + 1; j-- > 0;) {
++                const auto age = static_cast<std::uint64_t>(events[i].timestamp) -
++                                 static_cast<std::uint64_t>(events[j].timestamp);
++                if (age >= static_cast<std::uint64_t>(window)) break;
++                if (events[j].key == events[i].key) {
++                    ++point.count;
++                    point.min = std::min(point.min, events[j].value);
++                    point.max = std::max(point.max, events[j].value);
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            points.push_back(point);
++        }
++        return points;
++    }
++
++    std::vector<RollingPoint> points(n);
++    for (std::size_t i = 0; i < n; ++i) points[i].count = i;
++    const auto by_key = [&events](const RollingPoint& a, const RollingPoint& b) {
++        const auto& ak = events[a.count].key;
++        const auto& bk = events[b.count].key;
++        return ak < bk || (ak == bk && a.count < b.count);
++    };
++    // Heap sort uses no auxiliary allocation or recursion.
++    std::make_heap(points.begin(), points.end(), by_key);
++    std::sort_heap(points.begin(), points.end(), by_key);
++
++    const auto in_window = [&](std::size_t newer, std::size_t older) {
++        return static_cast<std::uint64_t>(events[newer].timestamp) -
++                   static_cast<std::uint64_t>(events[older].timestamp) <
++               static_cast<std::uint64_t>(window);
++    };
++    for (std::size_t begin = 0; begin < n;) {
++        std::size_t end = begin + 1;
++        while (end < n && events[points[end].count].key == events[points[begin].count].key) ++end;
++        const std::size_t length = end - begin;
++        for (std::size_t i = begin; i < end; ++i) {
++            points[i].min = points[i].max = events[points[i].count].value;
++        }
++
++        // At each level, add the part of each window crossing a block's
++        // midpoint. Scanning backwards lets one suffix serve all right points.
++        for (std::size_t width = 1; width < length;) {
++            for (std::size_t left = begin; left < end;) {
++                const std::size_t mid = left + std::min(width, end - left);
++                const std::size_t right = mid + std::min(width, end - mid);
++                std::size_t cursor = mid;
++                double lo = 0.0, hi = 0.0;
++                bool have_suffix = false;
++                for (std::size_t i = right; i-- > mid;) {
++                    while (cursor > left && in_window(points[i].count, points[cursor - 1].count)) {
++                        const double value = events[points[--cursor].count].value;
++                        if (!have_suffix) { lo = hi = value; have_suffix = true; }
++                        else { lo = std::min(lo, value); hi = std::max(hi, value); }
++                    }
++                    if (have_suffix) {
++                        points[i].min = std::min(points[i].min, lo);
++                        points[i].max = std::max(points[i].max, hi);
++                    }
++                }
++                left = right;
+             }
++            if (width > length / 2) break;
++            width *= 2;
++        }
++        std::size_t oldest = begin;
++        for (std::size_t i = begin; i < end; ++i) {
++            while (oldest < i && !in_window(points[i].count, points[oldest].count / n)) ++oldest;
++            points[i].count = points[i].count * n + (i - oldest);
+         }
+-        points.push_back(point);
++        begin = end;
+     }
++    const auto by_index = [n](const RollingPoint& a, const RollingPoint& b) {
++        return a.count / n < b.count / n;
++    };
++    std::make_heap(points.begin(), points.end(), by_index);
++    std::sort_heap(points.begin(), points.end(), by_index);
++    for (auto& point : points) point.count = point.count % n + 1;
+     return points;
+ }
+ 

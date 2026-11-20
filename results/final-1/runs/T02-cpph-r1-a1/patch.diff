@@ -1,0 +1,170 @@
+diff --git a/src/io/byte_stream.cpp b/src/io/byte_stream.cpp
+index 67136da..e9aba9e 100644
+--- a/src/io/byte_stream.cpp
++++ b/src/io/byte_stream.cpp
+@@ -1,31 +1,26 @@
+ #include "io/byte_stream.hpp"
+ 
++#include <algorithm>
+ #include <bit>
+ 
+ #include "streambench/snapshot.hpp"
+ 
+ namespace streambench::detail {
+ 
+-int StreamSource::next() {
+-    int c = in_.get();
+-    return c == std::istream::traits_type::eof() ? -1 : c;
+-}
+-
+ bool StreamSource::at_end() {
+     return in_.peek() == std::istream::traits_type::eof();
+ }
+ 
+-std::uint8_t ByteReader::u8() {
+-    int c = source_.next();
+-    if (c < 0) {
++std::uint16_t ByteReader::u16() {
++    int lo, hi;
++    try {
++        lo = source_.next();
++        if (lo < 0) throw SnapshotError("snapshot is truncated");
++        hi = source_.next();
++    } catch (...) {
+         throw SnapshotError("snapshot is truncated");
+     }
+-    return static_cast<std::uint8_t>(c);
+-}
+-
+-std::uint16_t ByteReader::u16() {
+-    std::uint16_t lo = u8();
+-    std::uint16_t hi = u8();
++    if (hi < 0) throw SnapshotError("snapshot is truncated");
+     return static_cast<std::uint16_t>(lo | (hi << 8));
+ }
+ 
+@@ -38,9 +33,13 @@ std::uint32_t ByteReader::u32() {
+ }
+ 
+ std::uint64_t ByteReader::u64() {
++    unsigned char data[8];
++    if (source_.read(reinterpret_cast<char*>(data), 8) != 8) {
++        throw SnapshotError("snapshot is truncated");
++    }
+     std::uint64_t value = 0;
+-    for (int shift = 0; shift < 64; shift += 8) {
+-        value |= static_cast<std::uint64_t>(u8()) << shift;
++    for (int i = 0; i < 8; ++i) {
++        value |= static_cast<std::uint64_t>(data[i]) << (8 * i);
+     }
+     return value;
+ }
+@@ -51,8 +50,16 @@ double ByteReader::f64() {
+ 
+ std::string ByteReader::bytes(std::size_t count) {
+     std::string data;
+-    for (std::size_t i = 0; i < count; ++i) {
++    while (data.size() < count) {
++        // Grow just as push_back would, including when the input is truncated.
+         data.push_back(static_cast<char>(u8()));
++        const auto n = std::min(count - data.size(), data.capacity() - data.size());
++        const auto offset = data.size();
++        data.resize(offset + n);
++        if (source_.read(data.data() + offset, static_cast<std::streamsize>(n)) !=
++            static_cast<std::streamsize>(n)) {
++            throw SnapshotError("snapshot is truncated");
++        }
+     }
+     return data;
+ }
+diff --git a/src/io/byte_stream.hpp b/src/io/byte_stream.hpp
+index fe0c790..ace6d17 100644
+--- a/src/io/byte_stream.hpp
++++ b/src/io/byte_stream.hpp
+@@ -5,22 +5,23 @@
+ #include <ostream>
+ #include <string>
+ 
+-namespace streambench::detail {
++#include "streambench/snapshot.hpp"
+ 
+-// A sequence of bytes read one at a time.
+-class ByteSource {
+-public:
+-    virtual ~ByteSource() = default;
+-    // Next byte, or -1 at the end of the data.
+-    virtual int next() = 0;
+-    virtual bool at_end() = 0;
+-};
++namespace streambench::detail {
+ 
+-class StreamSource : public ByteSource {
++// Read from the stream's existing buffer without per-byte stream sentries.
++class StreamSource {
+ public:
+     explicit StreamSource(std::istream& in) : in_(in) {}
+-    int next() override;
+-    bool at_end() override;
++    int next() { return in_.rdbuf()->sbumpc(); }
++    bool at_end();
++    std::streamsize read(char* data, std::streamsize count) {
++        try {
++            return in_.rdbuf()->sgetn(data, count);
++        } catch (...) {
++            return 0;
++        }
++    }
+ 
+ private:
+     std::istream& in_;
+@@ -29,9 +30,20 @@ private:
+ // Little-endian primitive decoding on top of a byte source.
+ class ByteReader {
+ public:
+-    explicit ByteReader(ByteSource& source) : source_(source) {}
++    explicit ByteReader(StreamSource& source) : source_(source) {}
+ 
+-    std::uint8_t u8();
++    std::uint8_t u8() {
++        int c;
++        try {
++            c = source_.next();
++        } catch (...) {
++            throw SnapshotError("snapshot is truncated");
++        }
++        if (c < 0) {
++            throw SnapshotError("snapshot is truncated");
++        }
++        return static_cast<std::uint8_t>(c);
++    }
+     std::uint16_t u16();
+     std::uint32_t u32();
+     std::uint64_t u64();
+@@ -41,7 +53,7 @@ public:
+     bool at_end() { return source_.at_end(); }
+ 
+ private:
+-    ByteSource& source_;
++    StreamSource& source_;
+ };
+ 
+ // Little-endian primitive encoding on top of an output stream.
+diff --git a/src/io/snapshot.cpp b/src/io/snapshot.cpp
+index c868c15..93e5698 100644
+--- a/src/io/snapshot.cpp
++++ b/src/io/snapshot.cpp
+@@ -63,12 +63,8 @@ std::vector<Event> read_snapshot(const std::filesystem::path& path) {
+ 
+     std::vector<Event> events;
+     for (std::uint64_t i = 0; i < count; ++i) {
+-        Event event;
+-        event.timestamp = reader.i64();
+-        event.key = reader.bytes(reader.u16());
+-        event.category = reader.bytes(reader.u16());
+-        event.value = reader.f64();
+-        event.flags = reader.u32();
++        Event event{reader.i64(), reader.bytes(reader.u16()),
++                    reader.bytes(reader.u16()), reader.f64(), reader.u32()};
+         events.push_back(std::move(event));
+     }
+     if (!reader.at_end()) {

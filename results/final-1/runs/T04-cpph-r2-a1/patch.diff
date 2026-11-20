@@ -1,0 +1,57 @@
+diff --git a/src/group/group.cpp b/src/group/group.cpp
+index 854c40d..e07f7de 100644
+--- a/src/group/group.cpp
++++ b/src/group/group.cpp
+@@ -1,5 +1,8 @@
+ #include "streambench/group.hpp"
+ 
++#include <algorithm>
++#include <cmath>
++
+ namespace streambench {
+ 
+ EventGroups group_by_key(const std::vector<Event>& events) {
+@@ -11,13 +14,37 @@ EventGroups group_by_key(const std::vector<Event>& events) {
+ }
+ 
+ std::vector<GroupSummary> summarize_by_key(const std::vector<Event>& events) {
+-    std::vector<GroupSummary> result;
+-    for (const auto& [key, group] : group_by_key(events)) {
+-        std::vector<double> values;
+-        for (const Event& event : group) {
+-            values.push_back(event.value);
++    // NaN payload propagation in floating-point addition can depend on the
++    // generated instructions. Preserve summarize()'s exact result for NaNs.
++    for (const Event& event : events) {
++        if (std::isnan(event.value)) {
++            std::vector<GroupSummary> result;
++            for (const auto& [key, group] : group_by_key(events)) {
++                std::vector<double> values;
++                for (const Event& member : group) {
++                    values.push_back(member.value);
++                }
++                result.push_back(GroupSummary{key, summarize(values)});
++            }
++            return result;
++        }
++    }
++    std::map<std::string, Summary> summaries;
++    for (const Event& event : events) {
++        Summary& summary = summaries[event.key];
++        if (summary.count == 0) {
++            summary.min = event.value;
++            summary.max = event.value;
+         }
+-        result.push_back(GroupSummary{key, summarize(values)});
++        ++summary.count;
++        summary.sum += event.value;
++        summary.min = std::min(summary.min, event.value);
++        summary.max = std::max(summary.max, event.value);
++    }
++    std::vector<GroupSummary> result;
++    for (auto& [key, summary] : summaries) {
++        summary.mean = summary.sum / static_cast<double>(summary.count);
++        result.push_back(GroupSummary{key, summary});
+     }
+     return result;
+ }

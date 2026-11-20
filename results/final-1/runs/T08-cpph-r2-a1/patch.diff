@@ -1,0 +1,52 @@
+diff --git a/src/dedup/dedup.cpp b/src/dedup/dedup.cpp
+index 8044133..db32254 100644
+--- a/src/dedup/dedup.cpp
++++ b/src/dedup/dedup.cpp
+@@ -1,28 +1,36 @@
+ #include "streambench/dedup.hpp"
+ 
++#include <bit>
++#include <cstdint>
+ #include <set>
+-#include <sstream>
+-#include <string>
++#include <string_view>
++#include <tuple>
+ 
+ namespace streambench {
+ 
+ namespace {
+ 
+-std::string fingerprint(const Event& event) {
+-    std::ostringstream out;
+-    out << event.timestamp << '\x1f' << event.key.size() << ':' << event.key << '\x1f'
+-        << event.category.size() << ':' << event.category << '\x1f' << std::hexfloat << event.value
+-        << '\x1f' << event.flags;
+-    return out.str();
+-}
++struct EventLess {
++    bool operator()(const Event* lhs, const Event* rhs) const {
++        return std::tuple(lhs->timestamp, std::string_view(lhs->key),
++                          std::string_view(lhs->category), std::bit_cast<std::uint64_t>(lhs->value),
++                          lhs->flags) <
++               std::tuple(rhs->timestamp, std::string_view(rhs->key),
++                          std::string_view(rhs->category), std::bit_cast<std::uint64_t>(rhs->value),
++                          rhs->flags);
++    }
++};
+ 
+ }  // namespace
+ 
+ std::vector<Event> dedup_events(const std::vector<Event>& events) {
+-    std::set<std::string> seen;
++    // The input outlives this set, so its entries need only store pointers.
++    std::set<const Event*, EventLess> seen;
+     std::vector<Event> unique;
++    auto hint = seen.end();
+     for (const Event& event : events) {
+-        if (seen.insert(fingerprint(event)).second) {
++        hint = seen.insert(hint, &event);
++        if (*hint == &event) {
+             unique.push_back(event);
+         }
+     }

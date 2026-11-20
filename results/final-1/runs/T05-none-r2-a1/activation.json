@@ -1,0 +1,25 @@
+{
+  "condition": "none",
+  "entry_skill": null,
+  "skills_catalog": {
+    "present": false,
+    "skills": []
+  },
+  "entry_skill_in_catalog": null,
+  "skill_injections": [],
+  "entry_skill_injected": null,
+  "skill_files_read": {},
+  "entry_skill_read": null,
+  "cpph_cli_invocations": {},
+  "cpph_mcp_calls_main_stream": [],
+  "cpph_mcp_calls_rollout": {},
+  "main_threads": 1,
+  "workspace": {
+    "git_refs_moved": {
+      "branches": 1,
+      "moved": {}
+    }
+  },
+  "activated": null,
+  "activated_rule": "no controls"
+}

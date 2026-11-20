@@ -1,0 +1,74 @@
+diff --git a/src/session/sessionize.cpp b/src/session/sessionize.cpp
+index cace90d..b9a4b6d 100644
+--- a/src/session/sessionize.cpp
++++ b/src/session/sessionize.cpp
+@@ -2,30 +2,10 @@
+ 
+ #include <algorithm>
+ #include <stdexcept>
++#include <utility>
+ 
+ namespace streambench {
+ 
+-namespace {
+-
+-struct OpenSession {
+-    std::string key;
+-    std::vector<Event> events;
+-};
+-
+-Session close_session(const OpenSession& open) {
+-    Session session;
+-    session.key = open.key;
+-    session.start = open.events.front().timestamp;
+-    session.end = open.events.back().timestamp;
+-    session.count = open.events.size();
+-    for (const Event& event : open.events) {
+-        session.total += event.value;
+-    }
+-    return session;
+-}
+-
+-}  // namespace
+-
+ std::vector<Session> sessionize(const std::vector<Event>& events, std::int64_t gap) {
+     if (gap < 0) {
+         throw std::invalid_argument("gap must not be negative");
+@@ -36,24 +16,23 @@ std::vector<Session> sessionize(const std::vector<Event>& events, std::int64_t g
+         }
+     }
+ 
+-    std::vector<OpenSession> open;
++    std::vector<Session> open;
+     std::vector<Session> closed;
+     for (const Event& event : events) {
+-        auto it = std::find_if(open.begin(), open.end(),
+-                               [&](const OpenSession& s) { return s.key == event.key; });
+-        if (it != open.end() && event.timestamp - it->events.back().timestamp > gap) {
+-            closed.push_back(close_session(*it));
+-            open.erase(it);
+-            it = open.end();
+-        }
+-        if (it == open.end()) {
+-            open.push_back(OpenSession{event.key, {}});
+-            it = open.end() - 1;
++        auto it = std::lower_bound(open.begin(), open.end(), event.key,
++                                   [](const Session& s, const std::string& key) { return s.key < key; });
++        if (it == open.end() || it->key != event.key) {
++            it = open.insert(it, Session{event.key, event.timestamp, event.timestamp, 0, 0.0});
++        } else if (event.timestamp - it->end > gap) {
++            closed.push_back(std::move(*it));
++            *it = Session{event.key, event.timestamp, event.timestamp, 0, 0.0};
+         }
+-        it->events.push_back(event);
++        it->end = event.timestamp;
++        ++it->count;
++        it->total += event.value;
+     }
+-    for (const OpenSession& session : open) {
+-        closed.push_back(close_session(session));
++    for (Session& session : open) {
++        closed.push_back(std::move(session));
+     }
+     std::sort(closed.begin(), closed.end(), [](const Session& a, const Session& b) {
+         if (a.start != b.start) {

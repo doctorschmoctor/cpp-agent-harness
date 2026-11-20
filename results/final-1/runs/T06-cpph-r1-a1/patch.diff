@@ -1,0 +1,74 @@
+diff --git a/src/detect/anomaly.cpp b/src/detect/anomaly.cpp
+index 539aa9c..078a213 100644
+--- a/src/detect/anomaly.cpp
++++ b/src/detect/anomaly.cpp
+@@ -3,7 +3,7 @@
+ #include <cmath>
+ #include <map>
+ #include <stdexcept>
+-#include <string>
++#include <string_view>
+ 
+ #include "streambench/window.hpp"
+ 
+@@ -13,12 +13,16 @@ std::vector<Anomaly> detect_anomalies(const std::vector<Event>& events, const An
+     if (config.window == 0) {
+         throw std::invalid_argument("anomaly window must be positive");
+     }
+-    std::map<std::string, SlidingWindow> windows;
++    // Keys refer to the immutable input, which outlives this map.
++    std::map<std::string_view, SlidingWindow> windows;
+     std::vector<Anomaly> anomalies;
++    auto last = windows.end();
+     for (std::size_t i = 0; i < events.size(); ++i) {
+         const Event& event = events[i];
+-        auto it = windows.try_emplace(event.key, config.window).first;
+-        SlidingWindow& window = it->second;
++        if (last == windows.end() || last->first != event.key) {
++            last = windows.try_emplace(event.key, config.window).first;
++        }
++        SlidingWindow& window = last->second;
+         if (window.full()) {
+             double median = window.median();
+             if (std::fabs(event.value - median) > config.tolerance) {
+diff --git a/src/window/sliding_window.cpp b/src/window/sliding_window.cpp
+index 668aeb0..c5b3066 100644
+--- a/src/window/sliding_window.cpp
++++ b/src/window/sliding_window.cpp
+@@ -1,6 +1,7 @@
+ #include "streambench/window.hpp"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -23,12 +24,26 @@ double SlidingWindow::median() const {
+         throw std::logic_error("median of an empty window");
+     }
+     std::vector<double> sorted = values_;
+-    std::sort(sorted.begin(), sorted.end());
++    // The ordering of NaNs and the relative ordering of signed zeroes can
++    // affect the original sort's result. Preserve that path for such values.
++    bool special = false;
++    for (double value : sorted) {
++        special |= std::isnan(value) || value == 0.0;
++    }
++    if (special) {
++        std::sort(sorted.begin(), sorted.end());
++        const std::size_t middle = sorted.size() / 2;
++        if (sorted.size() % 2 == 1) {
++            return sorted[middle];
++        }
++        return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    }
+     std::size_t middle = sorted.size() / 2;
++    std::nth_element(sorted.begin(), sorted.begin() + middle, sorted.end());
+     if (sorted.size() % 2 == 1) {
+         return sorted[middle];
+     }
+-    return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    return (*std::max_element(sorted.begin(), sorted.begin() + middle) + sorted[middle]) / 2.0;
+ }
+ 
+ }  // namespace streambench

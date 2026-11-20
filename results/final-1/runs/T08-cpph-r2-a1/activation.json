@@ -1,0 +1,60 @@
+{
+  "condition": "cpph",
+  "entry_skill": "cpp-perf",
+  "skills_catalog": {
+    "present": true,
+    "skills": [
+      "cpp-perf"
+    ],
+    "blocks": 1
+  },
+  "entry_skill_in_catalog": true,
+  "skill_injections": [
+    "cpp-perf"
+  ],
+  "entry_skill_injected": true,
+  "skill_files_read": {},
+  "entry_skill_read": false,
+  "cpph_cli_invocations": {
+    "check run": 2,
+    "context targets": 1,
+    "deliver": 1,
+    "diff": 1,
+    "exec": 6,
+    "goal schema": 1,
+    "goal set": 1,
+    "init": 1,
+    "profile": 3,
+    "review record": 1,
+    "status": 1
+  },
+  "cpph_mcp_calls_main_stream": [],
+  "cpph_mcp_calls_rollout": {},
+  "main_threads": 1,
+  "workspace": {
+    "cpph": {
+      "goal_declared": true,
+      "attempts": 1,
+      "attempt_states": [
+        "delivered"
+      ],
+      "audit_ops": {
+        "attempt_opened": 1,
+        "check_result": 4,
+        "diff_viewed": 1,
+        "exec": 8,
+        "goal_set": 1,
+        "init": 1,
+        "profile": 3,
+        "review_recorded": 1,
+        "transition": 3
+      }
+    },
+    "git_refs_moved": {
+      "branches": 1,
+      "moved": {}
+    }
+  },
+  "activated": true,
+  "activated_rule": "at least one cpph CLI command or cpph MCP call by any thread"
+}

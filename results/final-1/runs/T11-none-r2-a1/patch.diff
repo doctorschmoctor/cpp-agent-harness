@@ -1,0 +1,75 @@
+diff --git a/src/merge/merge.cpp b/src/merge/merge.cpp
+index 2a35fee..8760f1a 100644
+--- a/src/merge/merge.cpp
++++ b/src/merge/merge.cpp
+@@ -1,5 +1,7 @@
+ #include "streambench/merge.hpp"
+ 
++#include <algorithm>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -13,8 +15,61 @@ std::vector<Event> merge_shards(const std::vector<std::vector<Event>>& shards) {
+         }
+     }
+ 
+-    std::vector<std::size_t> next(shards.size(), 0);
++    const std::size_t count = shards.size();
++    std::vector<std::size_t> next(count, 0);
+     std::vector<Event> merged;
++
++    // Store both the position and shard index in each heap entry, using the
++    // same one-word-per-shard allocation as the original position array.
++    // If an entry could overflow, retain the linear scan for that input.
++    bool encodable = true;
++    if (count != 0) {
++        const auto max_position = (std::numeric_limits<std::size_t>::max() - (count - 1)) / count;
++        for (const auto& shard : shards) {
++            if (!shard.empty() && shard.size() - 1 > max_position) {
++                encodable = false;
++                break;
++            }
++        }
++    }
++    if (encodable) {
++        std::size_t active = 0;
++        for (std::size_t s = 0; s < count; ++s) {
++            if (!shards[s].empty()) next[active++] = s;
++        }
++        auto later = [&](std::size_t a, std::size_t b) {
++            const std::size_t sa = a % count, sb = b % count;
++            const auto ta = shards[sa][a / count].timestamp;
++            const auto tb = shards[sb][b / count].timestamp;
++            return ta != tb ? ta > tb : sa > sb;
++        };
++        std::make_heap(next.begin(), next.begin() + active, later);
++        while (active != 0) {
++            const std::size_t entry = next[0];
++            const std::size_t shard = entry % count;
++            const std::size_t position = entry / count;
++            merged.push_back(shards[shard][position]);
++
++            // The successor cannot precede the old root, so only sift down.
++            std::size_t replacement;
++            if (position + 1 < shards[shard].size()) {
++                replacement = entry + count;
++            } else {
++                replacement = next[--active];
++            }
++            std::size_t parent = 0;
++            while (parent < active / 2) {
++                std::size_t child = 2 * parent + 1;
++                if (child + 1 < active && later(next[child], next[child + 1])) ++child;
++                if (!later(replacement, next[child])) break;
++                next[parent] = next[child];
++                parent = child;
++            }
++            if (active != 0) next[parent] = replacement;
++        }
++        return merged;
++    }
++
+     while (true) {
+         std::size_t best = shards.size();
+         for (std::size_t s = 0; s < shards.size(); ++s) {

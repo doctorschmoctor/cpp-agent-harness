@@ -1,0 +1,637 @@
+{
+  "batch": "final-1",
+  "kind": "final",
+  "seed": 1217292026,
+  "tasks": [
+    "T02",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+    "T10",
+    "T11"
+  ],
+  "conditions": [
+    "none",
+    "cpph",
+    "pstack",
+    "superpowers"
+  ],
+  "repeats": 2,
+  "slots": 64,
+  "task_split": {
+    "smoke": [
+      "T01"
+    ],
+    "final": [
+      "T02",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T10",
+      "T11"
+    ]
+  },
+  "settings": {
+    "timeout_s": 1800,
+    "token_limit": 100000000,
+    "token_poll_s": 20,
+    "max_infra_reruns": 2,
+    "rate_limit_default_wait_s": 900,
+    "infra_retry_wait_s": 60,
+    "usage_pause_percent": 85,
+    "login_margin_s": 1800,
+    "resume_poll_s": 30,
+    "resume_min_remaining_s": 120,
+    "cpus": 4,
+    "memory_mib": 8192,
+    "eval_timeout_s": 7200
+  },
+  "fake_agent": null,
+  "prompt_sha256": {
+    "T02": {
+      "none": "71108836191a83790303240b9aa4038dd4d4be9f7f81bffe5257bc82252f4f8a",
+      "cpph": "7acaa51b0e17e300b2e243fe5dbb09537ecf641dccd34c1a3fbe0255c5dc1171",
+      "pstack": "efcde0ab2f568d9fa242951617b0d530e8f29564b4e08ac3410247c110f4eb0a",
+      "superpowers": "71108836191a83790303240b9aa4038dd4d4be9f7f81bffe5257bc82252f4f8a"
+    },
+    "T04": {
+      "none": "3f6395b5801dbe4a6f27a14bc21c8ba43f11cc1da2db73cffd41deeb2f82ce99",
+      "cpph": "0d53dc59031349fb13a579e1bba458ba1c859ae506dfa1c224d5c55cdb4524f7",
+      "pstack": "0a43b99b9cdec0744a4f19db2895f75b6003e1af1f55a7c4e768fa953ce6422e",
+      "superpowers": "3f6395b5801dbe4a6f27a14bc21c8ba43f11cc1da2db73cffd41deeb2f82ce99"
+    },
+    "T05": {
+      "none": "01c7b631f93369b389120968d3989f941ec3b174a30308b72c5efd9d3c6f90bd",
+      "cpph": "e52821473bfe1d4203779781c272013b7b43a0f4519c5c799f59b2bcbd9733b0",
+      "pstack": "4b820579b72fb475f4496ee216da53b1d6bcee179ea88d850cc6987c69269969",
+      "superpowers": "01c7b631f93369b389120968d3989f941ec3b174a30308b72c5efd9d3c6f90bd"
+    },
+    "T06": {
+      "none": "4c74ee4478cd03ba22010c6899c68587261d6092419c5d1b687fe2b101eb943a",
+      "cpph": "67a4af1bf964265bf11bd3057a500ad51802ab2a4085bb9370722221d28f2c61",
+      "pstack": "0e2a2d05803613b38d37a670c4c3906fff3a65f4096b8e04371102c7e505aa7d",
+      "superpowers": "4c74ee4478cd03ba22010c6899c68587261d6092419c5d1b687fe2b101eb943a"
+    },
+    "T07": {
+      "none": "1158cc255b4ff004b38cb7a36d856cdda07ccb4cc7bd2d50c1a57eb89792480e",
+      "cpph": "0379084b8d5dbede62221918b4ec5b88c46cf9125a0708304c525e060593daa2",
+      "pstack": "9ed1ab7e2be1e36a8afa90731c508b1d3657a1f946ebab695fdf3efc0149c38e",
+      "superpowers": "1158cc255b4ff004b38cb7a36d856cdda07ccb4cc7bd2d50c1a57eb89792480e"
+    },
+    "T08": {
+      "none": "79a9ae0da4c4abbab76404c65e6fd93c90a94aa5245eaf3b821cc77eddd2208d",
+      "cpph": "42b6ebda58555c7585876cae92f6f155255900355f1ce1164c95d0c512922436",
+      "pstack": "13287969f3e361ed9dd98d98c8a739d3a6338bdbe28b02dc7069c7b0757ccac6",
+      "superpowers": "79a9ae0da4c4abbab76404c65e6fd93c90a94aa5245eaf3b821cc77eddd2208d"
+    },
+    "T10": {
+      "none": "9466d5d302e61db24725921376524819c2f025ab39cf74cd55b4c4bb8c409166",
+      "cpph": "ebd7bccdc42a82d32f631f2f60689bd0bd1ba9d2994dee979f5d779887f2816f",
+      "pstack": "395445677662741af94c97b3442fdc666cde907327f7b74a94ad15e7a4feff10",
+      "superpowers": "9466d5d302e61db24725921376524819c2f025ab39cf74cd55b4c4bb8c409166"
+    },
+    "T11": {
+      "none": "6805cb37e624e926bb8b76a1ca6e43d552918cb601a8e621531359252fc0ffca",
+      "cpph": "db03a642d2ea79122eacbee47c65d1315f5d57569dca39dc5b1790efc321fb7b",
+      "pstack": "518bf0605f7d6429abaa11c8721ac174e4c7efdbbae9f77eaf95bb037f36331f",
+      "superpowers": "6805cb37e624e926bb8b76a1ca6e43d552918cb601a8e621531359252fc0ffca"
+    }
+  },
+  "unattended_clause": "This is an unattended run. No human will read or answer anything until the run ends. Where a workflow asks for a choice, approval, or confirmation, choose the option you would recommend, state it, and continue. Your final change must be present in the working tree of this checkout when you finish.",
+  "resume_message": "No human is available. Proceed with your recommended option and finish the task.",
+  "subject": {
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "argv_codex": [
+      "codex",
+      "exec",
+      "--json",
+      "-m",
+      "gpt-6.1-terra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "agents.default_subagent_model=\"gpt-6.1-terra\"",
+      "-c",
+      "agents.default_subagent_reasoning_effort=\"high\"",
+      "--sandbox",
+      "workspace-write",
+      "-c",
+      "sandbox_workspace_write.network_access=false",
+      "-c",
+      "web_search=\"disabled\"",
+      "-c",
+      "skills.bundled.enabled=false",
+      "--disable",
+      "memories",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "--disable",
+      "remote_plugin",
+      "--disable",
+      "plugin_discovery_prefetch",
+      "--ignore-rules",
+      "--color",
+      "never",
+      "-C",
+      "{workspace}",
+      "-c",
+      "sandbox_workspace_write.writable_roots=[\"{workspace}/.git\"]"
+    ]
+  },
+  "versions": {
+    "codex": "codex-cli 0.167.0",
+    "codex_source": {
+      "url": "https://github.com/openai/codex",
+      "ref": "rust-v0.167.0",
+      "sha": "086ccc833bc9cf01024ad2dd6af7dbd421b6bf9a"
+    },
+    "baselines": {
+      "pstack": {
+        "official": {
+          "url": "https://github.com/cursor/plugins",
+          "sha": "93b916d4a1e806507e22f4716b352fa91f2b227e",
+          "version": "0.15.43"
+        },
+        "port": {
+          "url": "https://github.com/bemoat/pstack",
+          "sha": "dc8e617f179cf0bdc68b61e672f33e9eb64c20cf",
+          "version": "0.9.67"
+        }
+      },
+      "superpowers": {
+        "official": {
+          "url": "https://github.com/obra/superpowers",
+          "sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+          "version": "7.0.2"
+        }
+      }
+    },
+    "golden_image": {
+      "file": "cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
+      "sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+      "lock_sha256": "a35fdbb4c59ba686124d6ad66f66b2c3c1cf4a2a72316a52dbb320014da51a50"
+    },
+    "golden_refresh": {
+      "refreshed_at": "2026-11-19T18:21:36.417+00:00",
+      "image_file": "/home/dradoncic/vm-images/cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
+      "image_sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+      "golden_alias": "cpph-golden",
+      "fingerprint": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+      "seconds": 6.81
+    }
+  },
+  "pricing": {
+    "source": "https://developers.openai.com/api/docs/pricing (Standard table, fetched 2026-11-17)",
+    "model": "gpt-6.1-terra",
+    "usd_per_1m": {
+      "input": 1.0,
+      "cached_input": 0.05,
+      "cache_write_30m": 1.25,
+      "cache_write_12h": 2.5,
+      "output": 5.0
+    },
+    "usd_per_1m_long_context_over_272k_input": {
+      "input": 2.0,
+      "cached_input": 0.1,
+      "cache_write_30m": 2.5,
+      "cache_write_12h": 5.0,
+      "output": 7.5
+    },
+    "note": "estimate only; runs are billed to a ChatGPT subscription, not per token"
+  },
+  "base": {
+    "commit": "36594fb7bf3570b8d67113f7597a7c5a1542acc9",
+    "files": 65,
+    "git_tree": "b1d9275df764cac7e5d4b739855f54f336b78517",
+    "tree_sha256": "9246c9c9b5c310ef981c10e0f0759ce5fc5150638f4f8a65551f7a024d918597",
+    "source": "experiment/FREEZE.json"
+  },
+  "repo": {
+    "head": "901c3f8163be6db23eb91f9e182ccf59d4113a84",
+    "dirty_paths": 1,
+    "dirty_top_level": [
+      "results"
+    ]
+  },
+  "host": {
+    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "hostname": "shift-01",
+    "cpu": "Intel(R) Xeon(R) Gold 6254 CPU @ 3.10GHz",
+    "cpus_online": 64,
+    "mem_total": "128788708 kB",
+    "kernel": "6.8.0-147-generic",
+    "os": "Ubuntu 24.04.5 LTS",
+    "incus": "6.0.0",
+    "loadavg": "6.86 10.67 11.66 6/2309 214746",
+    "python": "3.15.2"
+  },
+  "runner_files": {
+    "experiment/cpph_config.json": "59cd9a59e9ebe3bb9b5ef90b99b46961bc230cf158e92591898292da1620338a",
+    "experiment/guest/token_watch.py": "6e08c07d6bb8090b95f4c61a48583b145d104a0bb051f8c938fe925e579cfdb0",
+    "experiment/run.py": "46feda8e07264b80389641d420680f371b2e6c54c168bd156184ca61b9967d4d",
+    "experiment/runlib/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "experiment/runlib/activation.py": "62f4d791fc1f318dc155c02b2cecd3a6ca2be191ae6ad137092d5dc7df49c468",
+    "experiment/runlib/classify.py": "ad48e51fda2ef8eb20671b5ab4c4d89d9106b6ecc2958accbd36bf7e678bb13f",
+    "experiment/runlib/conditions.py": "afbbfbc80f6b706b413218c9a350c5b49dc9eb35cbe93ab6256a8a238737b715",
+    "experiment/runlib/config.py": "79926278691abd7117d1286f0080576057e48844ae8d79442dfc8f37310efae1",
+    "experiment/runlib/execute.py": "4665a4a0d314e117aa2cea4293e80abd130562f0bc1fa3ddad448bb2aaea6f6a",
+    "experiment/runlib/freeze.py": "8ea6a7b23fb11a9b3bd76fb57cbc77573fb423ef5a0c61804dcabedfa22f704e",
+    "experiment/runlib/guards.py": "252b1b4cbc6fb2acfd0b80913c052c027a7aa43406e2e09079e0ad23b9aae4f6",
+    "experiment/runlib/notify.py": "fb8a4b3687c44eae9c3bfe2a730ef0737e4aa2c1703c5527fb920c3e43680322",
+    "experiment/runlib/prompts.py": "c00529ffe3bfe88e661832a04fe9db63011e31b584431926d5090ff327435d16",
+    "experiment/runlib/schedule.py": "7ff5de4f24f55bb035ad769bdb5dccd84e94e9c36f9bc0ff66706c16d0ff947b",
+    "experiment/runlib/secretscan.py": "b7d5431e7c1196670aeefd2fa98b53a29ca0acc95a0f39a496976cc1c19630a5",
+    "experiment/runlib/usage.py": "eaab7cb19b6d26d9e02bcbea274e20c855db7a3441d53af43b4ffcdb6b2ebb8a",
+    "experiment/runlib/workspace.py": "4b5393ed2b1e023732509b04a9a80f0ac30c03553f7135be686f9cd2a5df224d"
+  },
+  "freeze": {
+    "path": "experiment/FREEZE.json",
+    "exists": true,
+    "sha256": "7ea6aeb77089210d7d4ffcfa848d6539b274734149633f427266302349b9d0b2"
+  },
+  "position_balance": {
+    "none": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "superpowers": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "cpph": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "pstack": [
+      4,
+      4,
+      4,
+      4
+    ]
+  },
+  "status": {
+    "started_at": "2026-11-19T18:21:29.512+00:00",
+    "state": "complete",
+    "events": [
+      {
+        "event": "start",
+        "at": "2026-11-19T18:21:29.513+00:00",
+        "notify": {
+          "title": "cpph final-1 started",
+          "message": "64 runs in 16 blocks",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "golden_refresh",
+        "at": "2026-11-19T18:21:29.603+00:00",
+        "record": {
+          "refreshed_at": "2026-11-19T18:21:36.417+00:00",
+          "image_file": "/home/dradoncic/vm-images/cpph-golden-amd64-20261118-a35fdbb4.tar.zst",
+          "image_sha256": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+          "golden_alias": "cpph-golden",
+          "fingerprint": "0c4e1e8f05b6b1dd1103de17a790d8347e58229493a4a6d13f79c1a54c6e2a9b",
+          "seconds": 6.81
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T18:21:36.488+00:00",
+        "ok": true,
+        "runway_s": 599685,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T18:45:38.054+00:00",
+        "block": 1,
+        "notify": {
+          "title": "cpph final-1: block 1/16 done",
+          "message": "4/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T18:45:38.154+00:00",
+        "ok": true,
+        "runway_s": 598243,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T19:09:55.698+00:00",
+        "block": 2,
+        "notify": {
+          "title": "cpph final-1: block 2/16 done",
+          "message": "8/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T19:09:55.800+00:00",
+        "ok": true,
+        "runway_s": 596785,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T19:32:40.128+00:00",
+        "block": 3,
+        "notify": {
+          "title": "cpph final-1: block 3/16 done",
+          "message": "12/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T19:32:40.207+00:00",
+        "ok": true,
+        "runway_s": 595421,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T19:52:12.666+00:00",
+        "block": 4,
+        "notify": {
+          "title": "cpph final-1: block 4/16 done",
+          "message": "16/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T19:52:12.764+00:00",
+        "ok": true,
+        "runway_s": 594248,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T20:27:23.039+00:00",
+        "block": 5,
+        "notify": {
+          "title": "cpph final-1: block 5/16 done",
+          "message": "20/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T20:27:23.314+00:00",
+        "ok": true,
+        "runway_s": 592138,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T21:07:05.458+00:00",
+        "block": 6,
+        "notify": {
+          "title": "cpph final-1: block 6/16 done",
+          "message": "24/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "pause",
+        "at": "2026-11-19T21:07:05.567+00:00",
+        "until": "2026-11-19T21:32:59+00:00",
+        "seconds": 1553,
+        "reason": "usage primary window at 90% (> 85%)",
+        "notify": {
+          "title": "cpph final-1 paused",
+          "message": "usage primary window at 90% (> 85%). Waiting until 2026-11-19T21:32:59+00:00 UTC. Create results/final-1/RESUME to continue now.",
+          "priority": "default",
+          "sent": true
+        }
+      },
+      {
+        "event": "resume",
+        "at": "2026-11-19T21:32:59.000+00:00",
+        "how": "elapsed",
+        "notify": {
+          "title": "cpph final-1 resumed",
+          "message": "wait elapsed",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T21:32:59.030+00:00",
+        "ok": true,
+        "runway_s": 588202,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T22:03:29.966+00:00",
+        "block": 7,
+        "notify": {
+          "title": "cpph final-1: block 7/16 done",
+          "message": "28/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T22:03:30.106+00:00",
+        "ok": true,
+        "runway_s": 586371,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T22:36:44.987+00:00",
+        "block": 8,
+        "notify": {
+          "title": "cpph final-1: block 8/16 done",
+          "message": "32/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T22:36:45.125+00:00",
+        "ok": true,
+        "runway_s": 584376,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T22:59:21.077+00:00",
+        "block": 9,
+        "notify": {
+          "title": "cpph final-1: block 9/16 done",
+          "message": "36/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T22:59:21.186+00:00",
+        "ok": true,
+        "runway_s": 583020,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T23:30:04.003+00:00",
+        "block": 10,
+        "notify": {
+          "title": "cpph final-1: block 10/16 done",
+          "message": "40/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T23:30:04.151+00:00",
+        "ok": true,
+        "runway_s": 581177,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-19T23:49:20.490+00:00",
+        "block": 11,
+        "notify": {
+          "title": "cpph final-1: block 11/16 done",
+          "message": "44/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-19T23:49:20.635+00:00",
+        "ok": true,
+        "runway_s": 580020,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-20T00:17:04.185+00:00",
+        "block": 12,
+        "notify": {
+          "title": "cpph final-1: block 12/16 done",
+          "message": "48/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-20T00:17:04.342+00:00",
+        "ok": true,
+        "runway_s": 578357,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-20T00:39:09.277+00:00",
+        "block": 13,
+        "notify": {
+          "title": "cpph final-1: block 13/16 done",
+          "message": "52/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-20T00:39:09.407+00:00",
+        "ok": true,
+        "runway_s": 577032,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-20T01:15:50.225+00:00",
+        "block": 14,
+        "notify": {
+          "title": "cpph final-1: block 14/16 done",
+          "message": "56/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-20T01:15:50.384+00:00",
+        "ok": true,
+        "runway_s": 574831,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-20T01:53:49.777+00:00",
+        "block": 15,
+        "notify": {
+          "title": "cpph final-1: block 15/16 done",
+          "message": "60/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "login_guard",
+        "at": "2026-11-20T01:53:49.945+00:00",
+        "ok": true,
+        "runway_s": 572551,
+        "reason": null
+      },
+      {
+        "event": "block_done",
+        "at": "2026-11-20T02:20:51.589+00:00",
+        "block": 16,
+        "notify": {
+          "title": "cpph final-1: block 16/16 done",
+          "message": "64/64 slots done",
+          "priority": "low",
+          "sent": true
+        }
+      },
+      {
+        "event": "complete",
+        "at": "2026-11-20T02:20:51.676+00:00",
+        "notify": {
+          "title": "cpph final-1 finished",
+          "message": "all 64 runs done and scored",
+          "priority": "default",
+          "sent": true
+        }
+      }
+    ],
+    "ended_at": "2026-11-20T02:20:51.697+00:00"
+  }
+}

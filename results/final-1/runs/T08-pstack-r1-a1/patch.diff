@@ -1,0 +1,46 @@
+diff --git a/src/dedup/dedup.cpp b/src/dedup/dedup.cpp
+index 8044133..220b1f5 100644
+--- a/src/dedup/dedup.cpp
++++ b/src/dedup/dedup.cpp
+@@ -1,28 +1,30 @@
+ #include "streambench/dedup.hpp"
+ 
++#include <bit>
++#include <cstdint>
+ #include <set>
+-#include <sstream>
+-#include <string>
++#include <tuple>
+ 
+ namespace streambench {
+ 
+ namespace {
+ 
+-std::string fingerprint(const Event& event) {
+-    std::ostringstream out;
+-    out << event.timestamp << '\x1f' << event.key.size() << ':' << event.key << '\x1f'
+-        << event.category.size() << ':' << event.category << '\x1f' << std::hexfloat << event.value
+-        << '\x1f' << event.flags;
+-    return out.str();
+-}
++struct EventLess {
++    bool operator()(const Event* a, const Event* b) const {
++        const auto fields = std::tie(a->timestamp, a->key, a->category, a->flags) <=>
++                            std::tie(b->timestamp, b->key, b->category, b->flags);
++        if (fields != 0) return fields < 0;
++        return std::bit_cast<std::uint64_t>(a->value) < std::bit_cast<std::uint64_t>(b->value);
++    }
++};
+ 
+ }  // namespace
+ 
+ std::vector<Event> dedup_events(const std::vector<Event>& events) {
+-    std::set<std::string> seen;
++    std::set<const Event*, EventLess> seen;
+     std::vector<Event> unique;
+     for (const Event& event : events) {
+-        if (seen.insert(fingerprint(event)).second) {
++        if (seen.insert(&event).second) {
+             unique.push_back(event);
+         }
+     }

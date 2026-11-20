@@ -1,0 +1,111 @@
+diff --git a/src/rolling/rolling.cpp b/src/rolling/rolling.cpp
+index f4abf0d..f1cdcbd 100644
+--- a/src/rolling/rolling.cpp
++++ b/src/rolling/rolling.cpp
+@@ -1,6 +1,8 @@
+ #include "streambench/rolling.hpp"
+ 
+ #include <algorithm>
++#include <cmath>
++#include <numeric>
+ #include <stdexcept>
+ 
+ namespace streambench {
+@@ -15,24 +17,82 @@ std::vector<RollingPoint> rolling_stats(const std::vector<Event>& events, std::i
+         }
+     }
+ 
+-    std::vector<RollingPoint> points;
+-    for (std::size_t i = 0; i < events.size(); ++i) {
+-        const Event& current = events[i];
+-        RollingPoint point;
+-        point.min = current.value;
+-        point.max = current.value;
+-        for (std::size_t j = i + 1; j-- > 0;) {
+-            const Event& earlier = events[j];
+-            if (current.timestamp - earlier.timestamp >= window) {
+-                break;
++    const std::size_t n = events.size();
++    if (n == 0) return {};
++    if (n == 1) return {{1, events[0].value, events[0].value}};
++
++    // The original growing result vector peaks at three half-capacity buffers.
++    // An exactly sized result plus one index per event stays below that peak.
++    std::vector<RollingPoint> points(n);
++    std::vector<std::size_t> order(n);
++    std::iota(order.begin(), order.end(), 0);
++    std::sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
++        const int comparison = events[a].key.compare(events[b].key);
++        return comparison < 0 || (comparison == 0 && a < b);
++    });
++    auto in_window = [&](std::size_t newer, std::size_t older) {
++        return static_cast<std::uint64_t>(events[newer].timestamp) -
++                   static_cast<std::uint64_t>(events[older].timestamp) <
++               static_cast<std::uint64_t>(window);
++    };
++    auto add = [](RollingPoint& p, double value) {
++        // Strict comparisons retain the more recent value on ties, including zeros.
++        if (value < p.min) p.min = value;
++        if (p.max < value) p.max = value;
++    };
++
++    for (std::size_t first = 0; first < n;) {
++        std::size_t last = first + 1;
++        while (last < n && events[order[last]].key == events[order[first]].key) ++last;
++        const std::size_t block = std::max<std::size_t>(1, static_cast<std::size_t>(std::sqrt(last - first)));
++        std::size_t left = first;
++        for (std::size_t i = first; i < last; ++i) {
++            while (!in_window(order[i], order[left])) ++left;
++            RollingPoint& p = points[order[i]];
++            p.count = i - left + 1;
++            p.min = p.max = events[order[i]].value;
++        }
++        // Process older blocks from newest to oldest. A full block can be
++        // summarized once for all destinations in the current block; only
++        // the block crossing a window boundary needs individual values.
++        for (std::size_t begin = first; begin < last; begin += block) {
++            const std::size_t end = std::min(last, begin + block);
++            for (std::size_t i = begin; i < end; ++i) {
++                const std::size_t start = i + 1 - points[order[i]].count;
++                for (std::size_t j = i; j > std::max(start, begin);) {
++                    add(points[order[i]], events[order[--j]].value);
++                }
+             }
+-            if (earlier.key == current.key) {
+-                ++point.count;
+-                point.min = std::min(point.min, earlier.value);
+-                point.max = std::max(point.max, earlier.value);
++            std::size_t older_end = begin;
++            while (older_end > first) {
++                if (begin + 1 - points[order[begin]].count >= older_end) break;
++                const std::size_t older_begin = older_end - std::min(block, older_end - first);
++                double lo = events[order[older_end - 1]].value;
++                double hi = lo;
++                bool have_value = !std::isnan(lo);
++                for (std::size_t j = older_end - 1; j > older_begin;) {
++                    const double v = events[order[--j]].value;
++                    if (!have_value && !std::isnan(v)) {
++                        lo = hi = v;
++                        have_value = true;
++                    }
++                    if (v < lo) lo = v;
++                    if (hi < v) hi = v;
++                }
++                for (std::size_t i = begin; i < end; ++i) {
++                    RollingPoint& p = points[order[i]];
++                    const std::size_t start = i + 1 - p.count;
++                    if (start <= older_begin) {
++                        if (lo < p.min) p.min = lo;
++                        if (p.max < hi) p.max = hi;
++                    } else if (start < older_end) {
++                        for (std::size_t j = older_end; j > start;) add(p, events[order[--j]].value);
++                    }
++                }
++                older_end = older_begin;
+             }
+         }
+-        points.push_back(point);
++        first = last;
+     }
+     return points;
+ }

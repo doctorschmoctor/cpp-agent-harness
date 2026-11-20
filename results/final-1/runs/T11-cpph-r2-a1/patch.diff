@@ -1,0 +1,84 @@
+diff --git a/src/merge/merge.cpp b/src/merge/merge.cpp
+index 2a35fee..f4629df 100644
+--- a/src/merge/merge.cpp
++++ b/src/merge/merge.cpp
+@@ -1,36 +1,66 @@
+ #include "streambench/merge.hpp"
+ 
++#include <algorithm>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace streambench {
+ 
+ std::vector<Event> merge_shards(const std::vector<std::vector<Event>>& shards) {
++    std::size_t max_size = 0;
+     for (const auto& shard : shards) {
+         for (std::size_t i = 1; i < shard.size(); ++i) {
+             if (shard[i].timestamp < shard[i - 1].timestamp) {
+                 throw std::invalid_argument("shard is not sorted by timestamp");
+             }
+         }
++        max_size = std::max(max_size, shard.size());
+     }
+ 
++    // Pack the shard index and its current position into each workspace entry.
++    // If they cannot fit, retain the original scan using the same workspace.
++    std::size_t bits = 0;
++    for (std::size_t n = shards.empty() ? 0 : shards.size() - 1; n; n >>= 1) ++bits;
+     std::vector<std::size_t> next(shards.size(), 0);
+     std::vector<Event> merged;
+-    while (true) {
+-        std::size_t best = shards.size();
+-        for (std::size_t s = 0; s < shards.size(); ++s) {
+-            if (next[s] == shards[s].size()) {
+-                continue;
+-            }
+-            if (best == shards.size() ||
+-                shards[s][next[s]].timestamp < shards[best][next[best]].timestamp) {
+-                best = s;
++    if (bits == std::numeric_limits<std::size_t>::digits ||
++        max_size > (std::numeric_limits<std::size_t>::max() >> bits)) {
++        while (true) {
++            std::size_t best = shards.size();
++            for (std::size_t s = 0; s < shards.size(); ++s) {
++                if (next[s] == shards[s].size()) continue;
++                if (best == shards.size() ||
++                    shards[s][next[s]].timestamp < shards[best][next[best]].timestamp) best = s;
+             }
++            if (best == shards.size()) break;
++            merged.push_back(shards[best][next[best]++]);
+         }
+-        if (best == shards.size()) {
+-            break;
++        return merged;
++    }
++
++    const std::size_t mask = (std::size_t{1} << bits) - 1;
++    auto later = [&](std::size_t a, std::size_t b) {
++        const auto sa = a & mask, sb = b & mask;
++        const auto ta = shards[sa][a >> bits].timestamp;
++        const auto tb = shards[sb][b >> bits].timestamp;
++        return ta != tb ? ta > tb : sa > sb;
++    };
++    std::size_t count = 0;
++    for (std::size_t s = 0; s < shards.size(); ++s) {
++        if (!shards[s].empty()) next[count++] = s;
++    }
++    std::make_heap(next.begin(), next.begin() + count, later);
++    while (count) {
++        const auto entry = next[0];
++        const auto shard = entry & mask;
++        const auto pos = entry >> bits;
++        merged.push_back(shards[shard][pos]);
++        std::pop_heap(next.begin(), next.begin() + count, later);
++        --count;
++        if (pos + 1 < shards[shard].size()) {
++            next[count++] = ((pos + 1) << bits) | shard;
++            std::push_heap(next.begin(), next.begin() + count, later);
+         }
+-        merged.push_back(shards[best][next[best]]);
+-        ++next[best];
+     }
+     return merged;
+ }

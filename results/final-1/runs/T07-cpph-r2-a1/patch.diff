@@ -1,0 +1,61 @@
+diff --git a/src/order/sort.cpp b/src/order/sort.cpp
+index 562af58..ea1cebb 100644
+--- a/src/order/sort.cpp
++++ b/src/order/sort.cpp
+@@ -1,11 +1,55 @@
+ #include "streambench/order.hpp"
+ 
+ #include <algorithm>
++#include <cstddef>
++#include <memory>
++#include <new>
++#include <numeric>
+ 
+ namespace streambench {
+ 
+ void sort_events(std::vector<Event>& events) {
+-    std::stable_sort(events.begin(), events.end(), event_before);
++    const auto before = [](const Event& lhs, const Event& rhs) {
++        if (lhs.timestamp != rhs.timestamp) {
++            return lhs.timestamp < rhs.timestamp;
++        }
++        return lhs.key < rhs.key;
++    };
++    const std::size_t count = events.size();
++    if (count < 2 || std::is_sorted(events.begin(), events.end(), before)) return;
++
++    // Sorting indices avoids repeatedly moving the strings in each event.
++    // The index array is smaller than stable_sort's Event buffer.
++    std::unique_ptr<std::size_t[]> indices(new (std::nothrow) std::size_t[count]);
++    if (!indices) {
++        std::stable_sort(events.begin(), events.end(), before);
++        return;
++    }
++    std::iota(indices.get(), indices.get() + count, std::size_t{0});
++    std::sort(indices.get(), indices.get() + count,
++              [&](std::size_t lhs, std::size_t rhs) {
++                  const Event& a = events[lhs];
++                  const Event& b = events[rhs];
++                  if (a.timestamp != b.timestamp) return a.timestamp < b.timestamp;
++                  const int key_order = a.key.compare(b.key);
++                  return key_order != 0 ? key_order < 0 : lhs < rhs;
++              });
++
++    // indices maps each destination to its original source. Apply each cycle
++    // once, marking visited positions with their own index.
++    for (std::size_t i = 0; i < count; ++i) {
++        if (indices[i] == i) continue;
++        Event saved = std::move(events[i]);
++        std::size_t dest = i;
++        while (indices[dest] != i) {
++            const std::size_t source = indices[dest];
++            events[dest] = std::move(events[source]);
++            indices[dest] = dest;
++            dest = source;
++        }
++        events[dest] = std::move(saved);
++        indices[dest] = dest;
++    }
+ }
+ 
+ }  // namespace streambench

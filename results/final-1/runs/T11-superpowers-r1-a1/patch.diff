@@ -1,0 +1,71 @@
+diff --git a/src/merge/merge.cpp b/src/merge/merge.cpp
+index 2a35fee..a9ddb7a 100644
+--- a/src/merge/merge.cpp
++++ b/src/merge/merge.cpp
+@@ -1,11 +1,19 @@
+ #include "streambench/merge.hpp"
+ 
++#include <algorithm>
++#include <limits>
+ #include <stdexcept>
+ 
+ namespace streambench {
+ 
+ std::vector<Event> merge_shards(const std::vector<std::vector<Event>>& shards) {
++    const std::size_t count = shards.size();
++    bool encodable = true;
+     for (const auto& shard : shards) {
++        if (!shard.empty() &&
++            shard.size() - 1 > (std::numeric_limits<std::size_t>::max() - (count - 1)) / count) {
++            encodable = false;
++        }
+         for (std::size_t i = 1; i < shard.size(); ++i) {
+             if (shard[i].timestamp < shard[i - 1].timestamp) {
+                 throw std::invalid_argument("shard is not sorted by timestamp");
+@@ -15,6 +23,46 @@ std::vector<Event> merge_shards(const std::vector<std::vector<Event>>& shards) {
+ 
+     std::vector<std::size_t> next(shards.size(), 0);
+     std::vector<Event> merged;
++    if (encodable && count != 0) {
++        // Each cursor is position * count + shard index. This keeps the heap
++        // in the same one-word-per-shard storage as the original cursors.
++        std::size_t active = 0;
++        for (std::size_t s = 0; s < count; ++s) {
++            if (!shards[s].empty()) next[active++] = s;
++        }
++        next.resize(active);
++        const auto later = [&](std::size_t a, std::size_t b) {
++            const std::size_t as = a % count, bs = b % count;
++            const auto at = shards[as][a / count].timestamp;
++            const auto bt = shards[bs][b / count].timestamp;
++            return at != bt ? at > bt : as > bs;
++        };
++        std::make_heap(next.begin(), next.end(), later);
++        while (!next.empty()) {
++            const std::size_t cursor = next.front();
++            const std::size_t shard = cursor % count;
++            const std::size_t position = cursor / count;
++            merged.push_back(shards[shard][position]);
++            if (position + 1 == shards[shard].size()) {
++                next.front() = next.back();
++                next.pop_back();
++            } else {
++                next.front() = cursor + count;
++            }
++            // Only the root changed; restore the heap with one downward sift.
++            std::size_t parent = 0;
++            while (parent < next.size() / 2) {
++                std::size_t child = parent * 2 + 1;
++                if (child + 1 < next.size() && later(next[child], next[child + 1])) ++child;
++                if (!later(next[parent], next[child])) break;
++                std::swap(next[parent], next[child]);
++                parent = child;
++            }
++        }
++        return merged;
++    }
++
++    // Extremely large shards may not fit the packed representation.
+     while (true) {
+         std::size_t best = shards.size();
+         for (std::size_t s = 0; s < shards.size(); ++s) {

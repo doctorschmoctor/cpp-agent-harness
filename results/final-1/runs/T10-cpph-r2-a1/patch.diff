@@ -1,0 +1,99 @@
+diff --git a/src/session/sessionize.cpp b/src/session/sessionize.cpp
+index cace90d..5360164 100644
+--- a/src/session/sessionize.cpp
++++ b/src/session/sessionize.cpp
+@@ -1,31 +1,13 @@
+ #include "streambench/session.hpp"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <stdexcept>
++#include <string_view>
++#include <unordered_map>
+ 
+ namespace streambench {
+ 
+-namespace {
+-
+-struct OpenSession {
+-    std::string key;
+-    std::vector<Event> events;
+-};
+-
+-Session close_session(const OpenSession& open) {
+-    Session session;
+-    session.key = open.key;
+-    session.start = open.events.front().timestamp;
+-    session.end = open.events.back().timestamp;
+-    session.count = open.events.size();
+-    for (const Event& event : open.events) {
+-        session.total += event.value;
+-    }
+-    return session;
+-}
+-
+-}  // namespace
+-
+ std::vector<Session> sessionize(const std::vector<Event>& events, std::int64_t gap) {
+     if (gap < 0) {
+         throw std::invalid_argument("gap must not be negative");
+@@ -36,24 +18,46 @@ std::vector<Session> sessionize(const std::vector<Event>& events, std::int64_t g
+         }
+     }
+ 
+-    std::vector<OpenSession> open;
++    std::vector<Session> open;
+     std::vector<Session> closed;
++    // For few keys, a scan avoids the overhead of an index. The views in the
++    // index refer to the input, whose strings outlive this function.
++    std::unordered_map<std::string_view, std::size_t> index;
++    constexpr std::size_t index_threshold = 16;
+     for (const Event& event : events) {
+-        auto it = std::find_if(open.begin(), open.end(),
+-                               [&](const OpenSession& s) { return s.key == event.key; });
+-        if (it != open.end() && event.timestamp - it->events.back().timestamp > gap) {
+-            closed.push_back(close_session(*it));
+-            open.erase(it);
+-            it = open.end();
++        std::size_t pos;
++        if (index.empty()) {
++            auto it = std::find_if(open.begin(), open.end(),
++                                   [&](const Session& s) { return s.key == event.key; });
++            pos = static_cast<std::size_t>(it - open.begin());
++            if (pos == open.size() && open.size() == index_threshold) {
++                for (std::size_t i = 0; i < open.size(); ++i) {
++                    // Use input strings as stable keys, not strings in open,
++                    // which can move when its vector grows.
++                    auto original = std::find_if(events.begin(), events.end(),
++                                                 [&](const Event& e) { return e.key == open[i].key; });
++                    index.emplace(original->key, i);
++                }
++            }
++        } else {
++            auto it = index.find(event.key);
++            pos = it == index.end() ? open.size() : it->second;
+         }
+-        if (it == open.end()) {
+-            open.push_back(OpenSession{event.key, {}});
+-            it = open.end() - 1;
++        if (pos == open.size()) {
++            open.push_back(Session{event.key, event.timestamp, event.timestamp, 0, 0.0});
++            if (!index.empty()) index.emplace(event.key, pos);
++        } else if (event.timestamp - open[pos].end > gap) {
++            closed.push_back(std::move(open[pos]));
++            open[pos] = Session{event.key, event.timestamp, event.timestamp, 0, 0.0};
+         }
+-        it->events.push_back(event);
++        Session& session = open[pos];
++        session.end = event.timestamp;
++        ++session.count;
++        // Retain the first NaN payload, as in the original left-to-right sum.
++        if (!std::isnan(session.total)) session.total += event.value;
+     }
+-    for (const OpenSession& session : open) {
+-        closed.push_back(close_session(session));
++    for (Session& session : open) {
++        closed.push_back(std::move(session));
+     }
+     std::sort(closed.begin(), closed.end(), [](const Session& a, const Session& b) {
+         if (a.start != b.start) {

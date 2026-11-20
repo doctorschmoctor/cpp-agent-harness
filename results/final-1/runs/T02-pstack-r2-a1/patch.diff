@@ -1,0 +1,112 @@
+diff --git a/src/io/byte_stream.cpp b/src/io/byte_stream.cpp
+index 67136da..62402c1 100644
+--- a/src/io/byte_stream.cpp
++++ b/src/io/byte_stream.cpp
+@@ -6,21 +6,16 @@
+ 
+ namespace streambench::detail {
+ 
+-int StreamSource::next() {
+-    int c = in_.get();
+-    return c == std::istream::traits_type::eof() ? -1 : c;
++void ByteReader::truncated() {
++    throw SnapshotError("snapshot is truncated");
+ }
+ 
+-bool StreamSource::at_end() {
+-    return in_.peek() == std::istream::traits_type::eof();
+-}
+-
+-std::uint8_t ByteReader::u8() {
+-    int c = source_.next();
+-    if (c < 0) {
+-        throw SnapshotError("snapshot is truncated");
++bool ByteReader::at_end() {
++    try {
++        return buffer_.sgetc() == std::char_traits<char>::eof();
++    } catch (...) {
++        return true;
+     }
+-    return static_cast<std::uint8_t>(c);
+ }
+ 
+ std::uint16_t ByteReader::u16() {
+diff --git a/src/io/byte_stream.hpp b/src/io/byte_stream.hpp
+index fe0c790..4a64ad2 100644
+--- a/src/io/byte_stream.hpp
++++ b/src/io/byte_stream.hpp
+@@ -7,41 +7,35 @@
+ 
+ namespace streambench::detail {
+ 
+-// A sequence of bytes read one at a time.
+-class ByteSource {
+-public:
+-    virtual ~ByteSource() = default;
+-    // Next byte, or -1 at the end of the data.
+-    virtual int next() = 0;
+-    virtual bool at_end() = 0;
+-};
+-
+-class StreamSource : public ByteSource {
+-public:
+-    explicit StreamSource(std::istream& in) : in_(in) {}
+-    int next() override;
+-    bool at_end() override;
+-
+-private:
+-    std::istream& in_;
+-};
+-
+-// Little-endian primitive decoding on top of a byte source.
++// Little-endian primitive decoding on top of a stream buffer.
+ class ByteReader {
+ public:
+-    explicit ByteReader(ByteSource& source) : source_(source) {}
+-
+-    std::uint8_t u8();
++    explicit ByteReader(std::istream& in) : buffer_(*in.rdbuf()) {}
++
++    std::uint8_t u8() {
++        int c;
++        try {
++            c = buffer_.sbumpc();
++        } catch (...) {
++            // Match istream::get, which treats file-buffer failures as EOF.
++            truncated();
++        }
++        if (c == std::char_traits<char>::eof()) {
++            truncated();
++        }
++        return static_cast<std::uint8_t>(c);
++    }
+     std::uint16_t u16();
+     std::uint32_t u32();
+     std::uint64_t u64();
+     std::int64_t i64() { return static_cast<std::int64_t>(u64()); }
+     double f64();
+     std::string bytes(std::size_t count);
+-    bool at_end() { return source_.at_end(); }
++    bool at_end();
+ 
+ private:
+-    ByteSource& source_;
++    [[noreturn]] static void truncated();
++    std::streambuf& buffer_;
+ };
+ 
+ // Little-endian primitive encoding on top of an output stream.
+diff --git a/src/io/snapshot.cpp b/src/io/snapshot.cpp
+index c868c15..8ae6ad7 100644
+--- a/src/io/snapshot.cpp
++++ b/src/io/snapshot.cpp
+@@ -48,8 +48,7 @@ std::vector<Event> read_snapshot(const std::filesystem::path& path) {
+     if (!in) {
+         throw SnapshotError("cannot open " + path.string());
+     }
+-    detail::StreamSource source(in);
+-    detail::ByteReader reader(source);
++    detail::ByteReader reader(in);
+ 
+     for (char expected : kMagic) {
+         if (static_cast<char>(reader.u8()) != expected) {

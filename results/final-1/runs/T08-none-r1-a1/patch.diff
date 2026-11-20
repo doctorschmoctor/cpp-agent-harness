@@ -1,0 +1,80 @@
+diff --git a/src/dedup/dedup.cpp b/src/dedup/dedup.cpp
+index 8044133..47cef06 100644
+--- a/src/dedup/dedup.cpp
++++ b/src/dedup/dedup.cpp
+@@ -1,28 +1,65 @@
+ #include "streambench/dedup.hpp"
+ 
++#include <array>
++#include <bit>
++#include <functional>
+ #include <set>
+-#include <sstream>
+-#include <string>
++#include <tuple>
+ 
+ namespace streambench {
+ 
+ namespace {
+ 
+-std::string fingerprint(const Event& event) {
+-    std::ostringstream out;
+-    out << event.timestamp << '\x1f' << event.key.size() << ':' << event.key << '\x1f'
+-        << event.category.size() << ':' << event.category << '\x1f' << std::hexfloat << event.value
+-        << '\x1f' << event.flags;
+-    return out.str();
++using ValueBits = std::array<unsigned char, sizeof(double)>;
++
++ValueBits value_bits(const double& value) {
++    return std::bit_cast<ValueBits>(value);
++}
++
++void combine_hash(std::size_t& seed, std::size_t value) {
++    seed ^= value + 0x9e3779b9U + (seed << 6) + (seed >> 2);
+ }
+ 
++struct EventHash {
++    std::size_t operator()(const Event* event) const {
++        std::size_t hash = std::hash<std::int64_t>{}(event->timestamp);
++        combine_hash(hash, std::hash<std::string>{}(event->key));
++        combine_hash(hash, std::hash<std::string>{}(event->category));
++        for (unsigned char byte : value_bits(event->value)) {
++            combine_hash(hash, byte);
++        }
++        combine_hash(hash, std::hash<std::uint32_t>{}(event->flags));
++        return hash;
++    }
++};
++
++// Keep only a hash and a pointer per distinct input event. Equal hashes are
++// resolved using the complete event, so collisions cannot drop events.
++struct Entry {
++    std::size_t hash;
++    const Event* event;
++};
++
++struct EntryLess {
++    bool operator()(const Entry& lhs, const Entry& rhs) const {
++        if (lhs.hash != rhs.hash) return lhs.hash < rhs.hash;
++        const Event& a = *lhs.event;
++        const Event& b = *rhs.event;
++        return std::tie(a.timestamp, a.key, a.category, a.flags) <
++                   std::tie(b.timestamp, b.key, b.category, b.flags) ||
++               (std::tie(a.timestamp, a.key, a.category, a.flags) ==
++                    std::tie(b.timestamp, b.key, b.category, b.flags) &&
++                value_bits(a.value) < value_bits(b.value));
++    }
++};
++
+ }  // namespace
+ 
+ std::vector<Event> dedup_events(const std::vector<Event>& events) {
+-    std::set<std::string> seen;
++    std::set<Entry, EntryLess> seen;
+     std::vector<Event> unique;
+     for (const Event& event : events) {
+-        if (seen.insert(fingerprint(event)).second) {
++        if (seen.insert({EventHash{}(&event), &event}).second) {
+             unique.push_back(event);
+         }
+     }

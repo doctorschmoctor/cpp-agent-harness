@@ -12,3 +12,9 @@ report/build/
 /results/one-*/
 /results/cpph-loop-*/
 /results/cmp-*/
+# final-1: commit only what reproduces the reported numbers; transcripts, profiler logs and workspaces stay local
+/results/final-1/runs/*/*
+!/results/final-1/runs/*/score.json
+!/results/final-1/runs/*/usage.json
+!/results/final-1/runs/*/activation.json
+!/results/final-1/runs/*/patch.diff

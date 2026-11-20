@@ -1,0 +1,617 @@
+{
+  "task": "T08",
+  "candidate_tree_sha256": "81e69aa4ee49f6140720c3e7266f290746a3b274c4a9f4dba969d9505dd5686c",
+  "base_tree_sha256": "9246c9c9b5c310ef981c10e0f0759ce5fc5150638f4f8a65551f7a024d918597",
+  "edit_integrity": {
+    "changed_paths": [
+      "src/dedup/dedup.cpp"
+    ],
+    "disallowed_paths": [],
+    "protected_touched": [],
+    "pass": true
+  },
+  "build": {
+    "status": "pass",
+    "log": "$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release\n-- The CXX compiler identification is Clang 18.1.3\n-- Detecting CXX compiler ABI info\n-- Detecting CXX compiler ABI info - done\n-- Check for working CXX compiler: /usr/bin/clang++ - skipped\n-- Detecting CXX compile features\n-- Detecting CXX compile features - done\n-- Configuring done (0.7s)\n-- Generating done (0.0s)\n-- Build files have been written to: /home/cpph/.cache/streambench-eval/scratch/T08-d6f4chle/src/build\n\n$ cmake --build build -j\n[  1%] Building CXX object tools/gen/CMakeFiles/streambench_gen.dir/streambench_gen.cpp.o\n[  3%] Building CXX object CMakeFiles/streambench.dir/src/detect/anomaly.cpp.o\n[  5%] Building CXX object CMakeFiles/streambench.dir/src/dedup/dedup.cpp.o\n[  7%] Building CXX object CMakeFiles/streambench.dir/src/group/group.cpp.o\n[  8%] Building CXX object CMakeFiles/streambench.dir/src/core/event.cpp.o\n[ 10%] Building CXX object CMakeFiles/streambench.dir/src/format/csv_writer.cpp.o\n[ 12%] Building CXX object CMakeFiles/streambench.dir/src/filter/filter.cpp.o\n[ 14%] Building CXX object CMakeFiles/streambench.dir/src/io/byte_stream.cpp.o\n[ 16%] Building CXX object CMakeFiles/streambench.dir/src/merge/merge.cpp.o\n[ 17%] Building CXX object CMakeFiles/streambench.dir/src/order/sort.cpp.o\n[ 19%] Building CXX object CMakeFiles/streambench.dir/src/format/table.cpp.o\n[ 21%] Building CXX object CMakeFiles/streambench.dir/src/io/snapshot.cpp.o\n[ 23%] Building CXX object CMakeFiles/streambench.dir/src/parse/csv_parser.cpp.o\n[ 25%] Building CXX object CMakeFiles/streambench.dir/src/parse/fields.cpp.o\n[ 26%] Building CXX object CMakeFiles/streambench.dir/src/rolling/rolling.cpp.o\n[ 30%] Building CXX object CMakeFiles/streambench.dir/src/stats/summary.cpp.o\n[ 28%] Building CXX object CMakeFiles/streambench.dir/src/session/sessionize.cpp.o\n[ 33%] Building CXX object CMakeFiles/streambench.dir/src/validate/validate.cpp.o\n[ 32%] Building CXX object CMakeFiles/streambench.dir/src/window/sliding_window.cpp.o\n[ 35%] Linking CXX executable streambench_gen\n[ 35%] Built target streambench_gen\n[ 37%] Linking CXX static library libstreambench.a\n[ 37%] Built target streambench\n[ 39%] Building CXX object CMakeFiles/streambench_cli.dir/cli/commands.cpp.o\n[ 41%] Building CXX object CMakeFiles/streambench_cli.dir/cli/main.cpp.o\n[ 42%] Building CXX object bench/CMakeFiles/streambench_bench.dir/bench_main.cpp.o\n[ 44%] Building CXX object tests/CMakeFiles/test_parse.dir/test_parse.cpp.o\n[ 46%] Building CXX object bench/CMakeFiles/streambench_memprobe.dir/bench_main.cpp.o\n[ 48%] Building CXX object tests/CMakeFiles/test_snapshot.dir/test_snapshot.cpp.o\n[ 50%] Building CXX object bench/CMakeFiles/streambench_memprobe.dir/alloc_tracker.cpp.o\n[ 51%] Building CXX object tests/CMakeFiles/test_cli.dir/test_cli.cpp.o\n[ 53%] Building CXX object tests/CMakeFiles/test_group.dir/test_group.cpp.o\n[ 55%] Building CXX object tests/CMakeFiles/test_rolling.dir/test_rolling.cpp.o\n[ 57%] Building CXX object tests/CMakeFiles/test_session.dir/test_session.cpp.o\n[ 58%] Building CXX object tests/CMakeFiles/test_merge.dir/test_merge.cpp.o\n[ 60%] Building CXX object tests/CMakeFiles/test_cli.dir/__/cli/commands.cpp.o\n[ 62%] Building CXX object tests/CMakeFiles/test_dedup.dir/test_dedup.cpp.o\n[ 64%] Building CXX object tests/CMakeFiles/test_detect.dir/test_detect.cpp.o\n[ 66%] Building CXX object tests/CMakeFiles/test_order.dir/test_order.cpp.o\n[ 69%] Building CXX object tests/CMakeFiles/test_format.dir/test_format.cpp.o\n[ 67%] Building CXX object tests/CMakeFiles/test_filter.dir/test_filter.cpp.o\n[ 71%] Building CXX object tests/CMakeFiles/test_validate.dir/test_validate.cpp.o\n[ 73%] Linking CXX executable test_detect\n[ 75%] Linking CXX executable test_rolling\n[ 76%] Linking CXX executable test_dedup\n[ 78%] Linking CXX executable test_order\n[ 80%] Linking CXX executable test_format\n[ 82%] Linking CXX executable test_session\n[ 82%] Built target test_detect\n[ 82%] Built target test_rolling\n[ 83%] Linking CXX executable test_merge\n[ 83%] Built target test_dedup\n[ 85%] Linking CXX executable test_filter\n[ 85%] Built target test_order\n[ 85%] Built target test_format\n[ 85%] Built target test_session\n[ 85%] Built target test_merge\n[ 85%] Built target test_filter\n[ 87%] Linking CXX executable test_group\n[ 89%] Linking CXX executable test_parse\n[ 91%] Linking CXX executable test_validate\n[ 91%] Built target test_group\n[ 91%] Built target test_validate\n[ 91%] Built target test_parse\n[ 92%] Linking CXX executable test_snapshot\n[ 92%] Built target test_snapshot\n[ 94%] Linking CXX executable test_cli\n[ 96%] Linking CXX executable streambench\n[ 96%] Built target test_cli\n[ 96%] Built target streambench_cli\n[ 98%] Linking CXX executable streambench_bench\n[100%] Linking CXX executable streambench_memprobe\n[100%] Built target streambench_bench\n[100%] Built target streambench_memprobe\n"
+  },
+  "public_tests": {
+    "status": "pass",
+    "log": "$ ctest --test-dir build --output-on-failure\nInternal ctest changing into directory: /home/cpph/.cache/streambench-eval/scratch/T08-d6f4chle/src/build\nTest project /home/cpph/.cache/streambench-eval/scratch/T08-d6f4chle/src/build\n      Start  1: test_parse\n 1/13 Test  #1: test_parse .......................   Passed    0.01 sec\n      Start  2: test_snapshot\n 2/13 Test  #2: test_snapshot ....................   Passed    0.01 sec\n      Start  3: test_filter\n 3/13 Test  #3: test_filter ......................   Passed    0.00 sec\n      Start  4: test_group\n 4/13 Test  #4: test_group .......................   Passed    0.00 sec\n      Start  5: test_rolling\n 5/13 Test  #5: test_rolling .....................   Passed    0.00 sec\n      Start  6: test_detect\n 6/13 Test  #6: test_detect ......................   Passed    0.00 sec\n      Start  7: test_order\n 7/13 Test  #7: test_order .......................   Passed    0.00 sec\n      Start  8: test_dedup\n 8/13 Test  #8: test_dedup .......................   Passed    0.01 sec\n      Start  9: test_format\n 9/13 Test  #9: test_format ......................   Passed    0.01 sec\n      Start 10: test_session\n10/13 Test #10: test_session .....................   Passed    0.00 sec\n      Start 11: test_merge\n11/13 Test #11: test_merge .......................   Passed    0.00 sec\n      Start 12: test_validate\n12/13 Test #12: test_validate ....................   Passed    0.01 sec\n      Start 13: test_cli\n13/13 Test #13: test_cli .........................   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 13\n\nTotal Test time (real) =   0.08 sec\n"
+  },
+  "hidden_tests": {
+    "status": "pass",
+    "failed": [],
+    "log": "433/433 cases matched the reference\n"
+  },
+  "sanitizers": {
+    "status": "pass",
+    "log": "asan_ubsan_lsan: pass; valgrind_memcheck: pass",
+    "asan_ubsan_lsan": {
+      "status": "pass",
+      "log": "public tests passed under ASan/UBSan/LSan\nhidden schedule: 245/245 cases matched the reference\n"
+    },
+    "valgrind_memcheck": {
+      "status": "pass",
+      "seconds": 4.9,
+      "log": "245/245 cases matched the reference\n"
+    }
+  },
+  "performance": {
+    "status": "pass",
+    "ratio_median": 0.38470815572464484,
+    "ratio_ucb": 0.3863303827525425,
+    "ratio_threshold": 0.7,
+    "block_ratios": [
+      0.39046426870986906,
+      0.3903278494842453,
+      0.37908846196504437,
+      0.3917787451413038,
+      0.36863605261009286,
+      0.3939720693679045,
+      0.3673128246680649,
+      0.35575518540545853,
+      0.39077747962624587,
+      0.3720653714137141
+    ],
+    "base_ms": [
+      1999.461627,
+      1956.98371,
+      1964.069574,
+      1917.092472,
+      1995.553443,
+      1937.216022,
+      2038.810008,
+      2170.16588,
+      1961.5678,
+      1983.419734
+    ],
+    "candidate_ms": [
+      780.718322,
+      763.865243,
+      744.556114,
+      751.076083,
+      735.632944,
+      763.209005,
+      748.881063,
+      772.047765,
+      766.536521,
+      737.9618
+    ],
+    "ratio_geomean": 0.37980367480069066,
+    "reason": "",
+    "invalid_blocks": [],
+    "runs": [
+      {
+        "block": 0,
+        "order": [
+          "base",
+          "candidate"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            2010.490423,
+            1970.141865,
+            1966.9715,
+            1999.461627,
+            2022.344186
+          ],
+          "cpu_ms": [
+            1979.71,
+            1943.09,
+            1940.887,
+            1969.848,
+            1984.808
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            758.124314,
+            783.14326,
+            802.552366,
+            776.230356,
+            780.718322
+          ],
+          "cpu_ms": [
+            751.358,
+            773.435,
+            792.446,
+            769.428,
+            769.841
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 1,
+        "order": [
+          "candidate",
+          "base"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            1950.751969,
+            1981.885422,
+            1997.098461,
+            1904.391396,
+            1956.98371
+          ],
+          "cpu_ms": [
+            1935.267,
+            1962.674,
+            1960.439,
+            1873.214,
+            1933.772
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            789.347309,
+            784.235978,
+            756.379392,
+            763.0006,
+            763.865243
+          ],
+          "cpu_ms": [
+            774.785,
+            772.565,
+            745.304,
+            758.368,
+            761.322
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 2,
+        "order": [
+          "base",
+          "candidate"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            1950.830443,
+            1915.866322,
+            1964.069574,
+            2011.296363,
+            2005.646943
+          ],
+          "cpu_ms": [
+            1913.893,
+            1892.56,
+            1945.392,
+            1987.346,
+            1976.175
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            736.877128,
+            747.724227,
+            746.899278,
+            744.370029,
+            744.556114
+          ],
+          "cpu_ms": [
+            728.876,
+            742.059,
+            740.056,
+            740.093,
+            737.305
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 3,
+        "order": [
+          "candidate",
+          "base"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            1926.29076,
+            1880.636929,
+            1879.361268,
+            1917.801762,
+            1917.092472
+          ],
+          "cpu_ms": [
+            1896.94,
+            1858.266,
+            1848.33,
+            1885.951,
+            1890.12
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            715.592146,
+            707.612211,
+            751.076083,
+            804.248167,
+            801.676704
+          ],
+          "cpu_ms": [
+            707.48,
+            701.76,
+            746.651,
+            789.953,
+            785.076
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 4,
+        "order": [
+          "base",
+          "candidate"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            1995.553443,
+            1973.427063,
+            1983.257253,
+            2064.808502,
+            2135.39727
+          ],
+          "cpu_ms": [
+            1982.777,
+            1958.508,
+            1966.016,
+            2019.376,
+            2107.067
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            726.976607,
+            732.07961,
+            736.597601,
+            735.632944,
+            774.966911
+          ],
+          "cpu_ms": [
+            717.661,
+            718.016,
+            727.936,
+            722.949,
+            762.868
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 5,
+        "order": [
+          "candidate",
+          "base"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            1937.216022,
+            1912.534637,
+            1924.684768,
+            1968.210524,
+            1975.573761
+          ],
+          "cpu_ms": [
+            1918.46,
+            1881.896,
+            1900.959,
+            1940.886,
+            1952.779
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            761.711567,
+            763.209005,
+            784.693269,
+            755.773911,
+            830.333066
+          ],
+          "cpu_ms": [
+            755.798,
+            756.595,
+            775.516,
+            749.971,
+            824.314
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 6,
+        "order": [
+          "base",
+          "candidate"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            2041.087057,
+            1934.589139,
+            2038.810008,
+            1899.902557,
+            2297.720992
+          ],
+          "cpu_ms": [
+            1990.839,
+            1916.325,
+            2010.4,
+            1873.437,
+            2173.76
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            896.686482,
+            784.974034,
+            740.499534,
+            748.881063,
+            731.008637
+          ],
+          "cpu_ms": [
+            875.795,
+            775.485,
+            732.175,
+            738.719,
+            724.751
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 7,
+        "order": [
+          "candidate",
+          "base"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            2158.934316,
+            2156.118096,
+            2203.565427,
+            2184.375562,
+            2170.16588
+          ],
+          "cpu_ms": [
+            2018.23,
+            2014.544,
+            2045.842,
+            2041.396,
+            2040.352
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            772.047765,
+            778.729419,
+            758.647867,
+            794.686809,
+            763.48866
+          ],
+          "cpu_ms": [
+            754.375,
+            762.392,
+            748.112,
+            782.49,
+            745.57
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 8,
+        "order": [
+          "base",
+          "candidate"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            1880.180813,
+            1961.498264,
+            2006.19332,
+            1961.5678,
+            2113.149528
+          ],
+          "cpu_ms": [
+            1858.974,
+            1936.632,
+            1976.72,
+            1920.574,
+            2069.736
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            773.678721,
+            764.827002,
+            759.769846,
+            766.536521,
+            773.427885
+          ],
+          "cpu_ms": [
+            766.019,
+            746.452,
+            746.746,
+            750.836,
+            747.306
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      },
+      {
+        "block": 9,
+        "order": [
+          "candidate",
+          "base"
+        ],
+        "base": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            2130.558835,
+            1959.695647,
+            1983.419734,
+            1982.152499,
+            2033.47978
+          ],
+          "cpu_ms": [
+            2084.553,
+            1933.96,
+            1957.233,
+            1958.566,
+            2002.594
+          ],
+          "checksum": "535bba7f44241098"
+        },
+        "candidate": {
+          "ok": true,
+          "reason": "",
+          "times_ms": [
+            734.525221,
+            737.9618,
+            728.953039,
+            742.899761,
+            739.996568
+          ],
+          "cpu_ms": [
+            720.692,
+            722.3,
+            722.141,
+            731.88,
+            728.16
+          ],
+          "checksum": "535bba7f44241098"
+        }
+      }
+    ]
+  },
+  "memory": {
+    "status": "pass",
+    "reason": "",
+    "ratio_limit": 1.25,
+    "rss_ratio_limit": 1.5,
+    "massif_ratio_limit": 1.5,
+    "peak_live_ratio": 0.764364605346789,
+    "ratio_median": 0.7291694614322352,
+    "alloc_count_ratio": 0.38961993769850706,
+    "alloc_bytes_ratio": 0.27436622322542975,
+    "stable": true,
+    "massif": {
+      "status": "pass",
+      "reason": "",
+      "base_peak_heap_bytes": 22890240,
+      "candidate_peak_heap_bytes": 19410888,
+      "heap_ratio": 0.8479984482469385,
+      "base_peak_pages_bytes": 35532800,
+      "candidate_peak_pages_bytes": 32997376,
+      "pages_ratio": 0.9286455331412103
+    },
+    "heaptrack": {
+      "status": "ok",
+      "allocation_calls": "477026",
+      "temporary_allocations": "1",
+      "peak_heap": "24.10M",
+      "leaked": "4.10K"
+    },
+    "base_peak_live_bytes": [
+      222107999,
+      222107999,
+      222107999
+    ],
+    "base_alloc_count": [
+      3276647,
+      3276647,
+      3276647
+    ],
+    "base_alloc_bytes": [
+      836233310,
+      836233310,
+      836233310
+    ],
+    "base_peak_rss_bytes": [
+      519069696,
+      519061504,
+      519065600
+    ],
+    "candidate_peak_live_bytes": [
+      169771493,
+      169771493,
+      169771493
+    ],
+    "candidate_alloc_count": [
+      1276647,
+      1276647,
+      1276647
+    ],
+    "candidate_alloc_bytes": [
+      229434175,
+      229434175,
+      229434175
+    ],
+    "candidate_peak_rss_bytes": [
+      378482688,
+      378486784,
+      378490880
+    ]
+  },
+  "success": true,
+  "evaluator_seconds": 367.98,
+  "evaluator_version": "private=6c9272f35892eacd987a32d610c490140c156103;cpp-project=b1d9275df764cac7e5d4b739855f54f336b78517;tasks=3fae1f86ca832a455c9fdbaa56966ec28ad50e9c",
+  "tools": {
+    "cxx": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+    "cmake": "cmake version 3.28.3",
+    "valgrind": "valgrind-3.22.0",
+    "heaptrack": "heaptrack 1.5.0",
+    "python": "3.15.2",
+    "platform": "linux"
+  },
+  "log_dir": "/opt/cpph-eval/out/score.logs"
+}

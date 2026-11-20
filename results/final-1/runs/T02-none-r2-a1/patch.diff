@@ -1,0 +1,124 @@
+diff --git a/src/io/byte_stream.cpp b/src/io/byte_stream.cpp
+index 67136da..b78c530 100644
+--- a/src/io/byte_stream.cpp
++++ b/src/io/byte_stream.cpp
+@@ -1,16 +1,38 @@
+ #include "io/byte_stream.hpp"
+ 
++#include <algorithm>
+ #include <bit>
+ 
+ #include "streambench/snapshot.hpp"
+ 
+ namespace streambench::detail {
+ 
++std::size_t ByteSource::read(char* data, std::size_t count) {
++    std::size_t i = 0;
++    for (; i < count; ++i) {
++        int c = next();
++        if (c < 0) break;
++        data[i] = static_cast<char>(c);
++    }
++    return i;
++}
++
+ int StreamSource::next() {
+     int c = in_.get();
+     return c == std::istream::traits_type::eof() ? -1 : c;
+ }
+ 
++std::size_t StreamSource::read(char* data, std::size_t count) {
++    in_.read(data, static_cast<std::streamsize>(count));
++    return static_cast<std::size_t>(in_.gcount());
++}
++
++void ByteReader::read_exact(char* data, std::size_t count) {
++    if (source_.read(data, count) != count) {
++        throw SnapshotError("snapshot is truncated");
++    }
++}
++
+ bool StreamSource::at_end() {
+     return in_.peek() == std::istream::traits_type::eof();
+ }
+@@ -24,23 +46,29 @@ std::uint8_t ByteReader::u8() {
+ }
+ 
+ std::uint16_t ByteReader::u16() {
+-    std::uint16_t lo = u8();
+-    std::uint16_t hi = u8();
++    unsigned char data[2];
++    read_exact(reinterpret_cast<char*>(data), sizeof data);
++    std::uint16_t lo = data[0];
++    std::uint16_t hi = data[1];
+     return static_cast<std::uint16_t>(lo | (hi << 8));
+ }
+ 
+ std::uint32_t ByteReader::u32() {
++    unsigned char data[4];
++    read_exact(reinterpret_cast<char*>(data), sizeof data);
+     std::uint32_t value = 0;
+-    for (int shift = 0; shift < 32; shift += 8) {
+-        value |= static_cast<std::uint32_t>(u8()) << shift;
++    for (int i = 0; i < 4; ++i) {
++        value |= static_cast<std::uint32_t>(data[i]) << (i * 8);
+     }
+     return value;
+ }
+ 
+ std::uint64_t ByteReader::u64() {
++    unsigned char data[8];
++    read_exact(reinterpret_cast<char*>(data), sizeof data);
+     std::uint64_t value = 0;
+-    for (int shift = 0; shift < 64; shift += 8) {
+-        value |= static_cast<std::uint64_t>(u8()) << shift;
++    for (int i = 0; i < 8; ++i) {
++        value |= static_cast<std::uint64_t>(data[i]) << (i * 8);
+     }
+     return value;
+ }
+@@ -51,8 +79,14 @@ double ByteReader::f64() {
+ 
+ std::string ByteReader::bytes(std::size_t count) {
+     std::string data;
+-    for (std::size_t i = 0; i < count; ++i) {
+-        data.push_back(static_cast<char>(u8()));
++    char chunk[256];
++    while (count != 0) {
++        const std::size_t size = std::min(count, sizeof chunk);
++        const std::size_t n = source_.read(chunk, size);
++        // Keep the same incremental string growth, including for truncated input.
++        for (std::size_t i = 0; i < n; ++i) data.push_back(chunk[i]);
++        if (n != size) throw SnapshotError("snapshot is truncated");
++        count -= n;
+     }
+     return data;
+ }
+diff --git a/src/io/byte_stream.hpp b/src/io/byte_stream.hpp
+index fe0c790..c6618b8 100644
+--- a/src/io/byte_stream.hpp
++++ b/src/io/byte_stream.hpp
+@@ -14,6 +14,7 @@ public:
+     // Next byte, or -1 at the end of the data.
+     virtual int next() = 0;
+     virtual bool at_end() = 0;
++    virtual std::size_t read(char* data, std::size_t count);
+ };
+ 
+ class StreamSource : public ByteSource {
+@@ -21,6 +22,7 @@ public:
+     explicit StreamSource(std::istream& in) : in_(in) {}
+     int next() override;
+     bool at_end() override;
++    std::size_t read(char* data, std::size_t count) override;
+ 
+ private:
+     std::istream& in_;
+@@ -41,6 +43,7 @@ public:
+     bool at_end() { return source_.at_end(); }
+ 
+ private:
++    void read_exact(char* data, std::size_t count);
+     ByteSource& source_;
+ };
+ 

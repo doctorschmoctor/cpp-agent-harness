@@ -1,0 +1,145 @@
+{
+  "method": "sum over threads of per-response token_usage_record (fallback: final token_count total) from CODEX_HOME/sessions rollouts",
+  "main_thread_id": "01a1f537-46ed-7c10-849f-33b7ee73f1ff",
+  "threads": {
+    "01a1f537-46ed-7c10-849f-33b7ee73f1ff": {
+      "thread_id": "01a1f537-46ed-7c10-849f-33b7ee73f1ff",
+      "role": "main",
+      "source": "exec",
+      "subagent": null,
+      "parent_thread_id": null,
+      "cli_version": "0.167.0",
+      "files": [
+        "2026/11/19/rollout-2026-11-19T19-10-03-01a1f537-46ed-7c10-849f-33b7ee73f1ff.jsonl"
+      ],
+      "bad_lines": 0,
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "efforts": [
+        "high"
+      ],
+      "turn_contexts": 1,
+      "responses": 16,
+      "usage": {
+        "input_tokens": 465548,
+        "cached_input_tokens": 440448,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3853,
+        "reasoning_output_tokens": 848,
+        "total_tokens": 469401
+      },
+      "usage_method": "token_usage_record",
+      "records_vs_token_count_consistent": true,
+      "tool_calls": {
+        "exec": 15
+      },
+      "tool_calls_total": 15,
+      "spawn_agent_calls": 0
+    }
+  },
+  "thread_count": 1,
+  "subagent_threads": 0,
+  "threads_without_usage": [],
+  "total": {
+    "input_tokens": 465548,
+    "cached_input_tokens": 440448,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3853,
+    "reasoning_output_tokens": 848,
+    "total_tokens": 469401
+  },
+  "total_complete": true,
+  "served_models": [
+    "gpt-6.1-terra"
+  ],
+  "model_deviations": [],
+  "reconciliation": {
+    "status": "match_cumulative",
+    "rollout": {
+      "input_tokens": 465548,
+      "cached_input_tokens": 440448,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3853,
+      "reasoning_output_tokens": 848
+    },
+    "stream_last": {
+      "input_tokens": 465548,
+      "cached_input_tokens": 440448,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3853,
+      "reasoning_output_tokens": 848
+    },
+    "stream_sum": {
+      "input_tokens": 465548,
+      "cached_input_tokens": 440448,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3853,
+      "reasoning_output_tokens": 848
+    },
+    "all_invocations_completed": true,
+    "diff_vs_last": {
+      "input_tokens": 0,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 0,
+      "reasoning_output_tokens": 0
+    }
+  },
+  "tool_calls": {
+    "rollout_total_all_threads": 15,
+    "rollout_by_name": {
+      "exec": 15
+    },
+    "stream_main_thread": {
+      "command_execution": 14,
+      "mcp_tool_call": 0,
+      "collab_tool_call": 0,
+      "file_change": 0
+    }
+  },
+  "subagent_calls": {
+    "spawn_agent_rollout": 0,
+    "spawn_agent_stream": 0,
+    "subagent_threads": 0
+  },
+  "cost_estimate": {
+    "label": "ESTIMATE at API list prices; runs are billed to a ChatGPT subscription",
+    "usd": 0.066387,
+    "complete": true,
+    "per_thread_usd": {
+      "01a1f537-46ed-7c10-849f-33b7ee73f1ff": 0.066387
+    },
+    "price_source": "https://developers.openai.com/api/docs/pricing (Standard table, fetched 2026-11-17)",
+    "assumptions": [
+      "input_tokens includes cached_input_tokens and cache_write_input_tokens",
+      "output_tokens includes reasoning_output_tokens",
+      "cache writes priced at the 30-minute tier"
+    ],
+    "notes": []
+  },
+  "rate_limits_last": {
+    "timestamp": "2026-11-19T19:11:39.967Z",
+    "limit_id": "codex",
+    "limit_name": null,
+    "primary": {
+      "used_percent": 59.0,
+      "window_minutes": 300,
+      "resets_at": 1795123949
+    },
+    "secondary": {
+      "used_percent": 23.0,
+      "window_minutes": 10080,
+      "resets_at": 1795627668
+    },
+    "credits": {
+      "has_credits": false,
+      "unlimited": false,
+      "balance": "0"
+    },
+    "individual_limit": null,
+    "spend_control_reached": null,
+    "plan_type": "plus",
+    "rate_limit_reached_type": null
+  }
+}

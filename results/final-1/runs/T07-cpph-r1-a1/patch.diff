@@ -1,0 +1,62 @@
+diff --git a/src/order/sort.cpp b/src/order/sort.cpp
+index 562af58..dd37ac2 100644
+--- a/src/order/sort.cpp
++++ b/src/order/sort.cpp
+@@ -1,11 +1,56 @@
+ #include "streambench/order.hpp"
+ 
+ #include <algorithm>
++#include <numeric>
++#include <new>
+ 
+ namespace streambench {
+ 
+ void sort_events(std::vector<Event>& events) {
+-    std::stable_sort(events.begin(), events.end(), event_before);
++    const auto before = [](const Event& lhs, const Event& rhs) {
++        if (lhs.timestamp != rhs.timestamp) {
++            return lhs.timestamp < rhs.timestamp;
++        }
++        return lhs.key < rhs.key;
++    };
++    if (events.size() < 2) return;
++    if (std::is_sorted(events.begin(), events.end(), before)) return;
++
++    // Sorting indices avoids moving strings at every merge. The original index
++    // breaks ties so that equal events retain their input order.
++    std::vector<std::size_t> order;
++    try {
++        order.resize(events.size());
++    } catch (const std::bad_alloc&) {
++        std::stable_sort(events.begin(), events.end(), before);
++        return;
++    }
++    std::iota(order.begin(), order.end(), std::size_t{0});
++    std::sort(order.begin(), order.end(), [&](std::size_t lhs, std::size_t rhs) {
++        const Event& a = events[lhs];
++        const Event& b = events[rhs];
++        if (a.timestamp < b.timestamp) return true;
++        if (a.timestamp > b.timestamp) return false;
++        const int key_order = a.key.compare(b.key);
++        if (key_order != 0) return key_order < 0;
++        return lhs < rhs;
++    });
++
++    // Each entry is the old position of the event belonging at that position.
++    // Mark each cycle as completed as it is applied in place.
++    for (std::size_t i = 0; i < order.size(); ++i) {
++        if (order[i] == i) continue;
++        Event saved = std::move(events[i]);
++        std::size_t dest = i;
++        while (order[dest] != i) {
++            const std::size_t source = order[dest];
++            events[dest] = std::move(events[source]);
++            order[dest] = dest;
++            dest = source;
++        }
++        events[dest] = std::move(saved);
++        order[dest] = dest;
++    }
+ }
+ 
+ }  // namespace streambench

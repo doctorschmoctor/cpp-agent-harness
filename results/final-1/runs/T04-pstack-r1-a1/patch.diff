@@ -1,0 +1,57 @@
+diff --git a/src/group/group.cpp b/src/group/group.cpp
+index 854c40d..15801b3 100644
+--- a/src/group/group.cpp
++++ b/src/group/group.cpp
+@@ -1,5 +1,9 @@
+ #include "streambench/group.hpp"
+ 
++#include <algorithm>
++#include <cmath>
++#include <string_view>
++
+ namespace streambench {
+ 
+ EventGroups group_by_key(const std::vector<Event>& events) {
+@@ -11,13 +15,36 @@ EventGroups group_by_key(const std::vector<Event>& events) {
+ }
+ 
+ std::vector<GroupSummary> summarize_by_key(const std::vector<Event>& events) {
+-    std::vector<GroupSummary> result;
+-    for (const auto& [key, group] : group_by_key(events)) {
+-        std::vector<double> values;
+-        for (const Event& event : group) {
+-            values.push_back(event.value);
++    // NaN payload propagation can depend on the generated addition instructions.
++    if (std::any_of(events.begin(), events.end(), [](const Event& event) { return std::isnan(event.value); })) {
++        std::vector<GroupSummary> result;
++        for (const auto& [key, group] : group_by_key(events)) {
++            std::vector<double> values;
++            for (const Event& event : group) {
++                values.push_back(event.value);
++            }
++            result.push_back(GroupSummary{key, summarize(values)});
+         }
+-        result.push_back(GroupSummary{key, summarize(values)});
++        return result;
++    }
++
++    std::map<std::string_view, Summary> summaries;
++    for (const Event& event : events) {
++        Summary& summary = summaries[event.key];
++        if (summary.count == 0) {
++            summary.min = event.value;
++            summary.max = event.value;
++        }
++        ++summary.count;
++        summary.sum += event.value;
++        summary.min = std::min(summary.min, event.value);
++        summary.max = std::max(summary.max, event.value);
++    }
++
++    std::vector<GroupSummary> result;
++    for (auto& [key, summary] : summaries) {
++        summary.mean = summary.sum / static_cast<double>(summary.count);
++        result.push_back(GroupSummary{std::string(key), summary});
+     }
+     return result;
+ }

@@ -1,0 +1,92 @@
+diff --git a/src/detect/anomaly.cpp b/src/detect/anomaly.cpp
+index 539aa9c..a1696cc 100644
+--- a/src/detect/anomaly.cpp
++++ b/src/detect/anomaly.cpp
+@@ -13,11 +13,15 @@ std::vector<Anomaly> detect_anomalies(const std::vector<Event>& events, const An
+     if (config.window == 0) {
+         throw std::invalid_argument("anomaly window must be positive");
+     }
+-    std::map<std::string, SlidingWindow> windows;
++    // Keys refer to the immutable input, which outlives this map.
++    struct KeyLess {
++        bool operator()(const std::string* a, const std::string* b) const { return *a < *b; }
++    };
++    std::map<const std::string*, SlidingWindow, KeyLess> windows;
+     std::vector<Anomaly> anomalies;
+     for (std::size_t i = 0; i < events.size(); ++i) {
+         const Event& event = events[i];
+-        auto it = windows.try_emplace(event.key, config.window).first;
++        auto it = windows.try_emplace(&event.key, config.window).first;
+         SlidingWindow& window = it->second;
+         if (window.full()) {
+             double median = window.median();
+diff --git a/src/window/sliding_window.cpp b/src/window/sliding_window.cpp
+index 668aeb0..58ea0a6 100644
+--- a/src/window/sliding_window.cpp
++++ b/src/window/sliding_window.cpp
+@@ -1,10 +1,39 @@
+ #include "streambench/window.hpp"
+ 
+ #include <algorithm>
++#include <bit>
++#include <cmath>
+ #include <stdexcept>
+ 
+ namespace streambench {
+ 
++namespace {
++// Partition around a median-of-three pivot, with a bounded fallback for
++// adversarial input. Equal values are split between the two partitions.
++void select_middle(std::vector<double>& values, std::size_t target) {
++    std::size_t first = 0, last = values.size();
++    unsigned remaining = 2 * std::bit_width(last);
++    while (last - first > 1) {
++        if (remaining-- == 0) {
++            std::nth_element(values.begin() + first, values.begin() + target, values.begin() + last);
++            return;
++        }
++        double a = values[first], b = values[first + (last - first) / 2], c = values[last - 1];
++        double pivot = a < b ? (b < c ? b : (a < c ? c : a))
++                             : (a < c ? a : (b < c ? c : b));
++        std::size_t i = first, j = last - 1;
++        while (true) {
++            while (values[i] < pivot) ++i;
++            while (pivot < values[j]) --j;
++            if (i >= j) break;
++            std::swap(values[i++], values[j--]);
++        }
++        if (target <= j) last = j + 1;
++        else first = j + 1;
++    }
++}
++}  // namespace
++
+ SlidingWindow::SlidingWindow(std::size_t capacity) : capacity_(capacity) {
+     if (capacity == 0) {
+         throw std::invalid_argument("window capacity must be positive");
+@@ -23,12 +52,23 @@ double SlidingWindow::median() const {
+         throw std::logic_error("median of an empty window");
+     }
+     std::vector<double> sorted = values_;
+-    std::sort(sorted.begin(), sorted.end());
+     std::size_t middle = sorted.size() / 2;
++    // The original sort determines which representation of zero is returned,
++    // and its behavior with NaNs depends on the original input order. Keep
++    // that path for both cases.
++    if (std::any_of(sorted.begin(), sorted.end(),
++                    [](double value) { return value == 0.0 || std::isnan(value); })) {
++        std::sort(sorted.begin(), sorted.end());
++        if (sorted.size() % 2 == 1) return sorted[middle];
++        return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    }
+     if (sorted.size() % 2 == 1) {
++        select_middle(sorted, middle);
+         return sorted[middle];
+     }
+-    return (sorted[middle - 1] + sorted[middle]) / 2.0;
++    auto lower = sorted.begin() + middle - 1;
++    select_middle(sorted, middle - 1);
++    return (*lower + *std::min_element(lower + 1, sorted.end())) / 2.0;
+ }
+ 
+ }  // namespace streambench
