@@ -67,7 +67,7 @@ scripts/bootstrap.sh
 
 `scripts/harness_tests_in_golden.sh` runs the harness tests inside a container from the golden image, which has the clang that the harness's symbol lookup needs.
 
-Without the Incus host, the three test suites also run on GitHub Actions (`.github/workflows/tests.yml`, Ubuntu 24.04 with clang, cmake, and valgrind, baseline cache cloned with `fetch_cache.py --from-upstream`), or locally with `uv run pytest -q harness/tests experiment/tests benchmark/private/evaluator/tests`.
+Without the Incus host, the three test suites also run on GitHub Actions (`.github/workflows/tests.yml`, Ubuntu 24.04 with clang, cmake, and valgrind, baseline cache cloned with `fetch_cache.py --from-upstream`), or locally with `uv run pytest -q <suite>` for each of `harness/tests`, `experiment/tests`, and `benchmark/private/evaluator/tests` (separately: each suite has its own `conftest`).
 
 The large files live on the GitHub release [`assets-v1`](https://github.com/doctorschmoctor/cpp-agent-harness/releases/tag/assets-v1) because they exceed Git's file size limits:
 
