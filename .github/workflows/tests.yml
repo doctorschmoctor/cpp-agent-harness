@@ -1,0 +1,42 @@
+# Unit tests for the harness, the experiment runner, and the evaluator. No agent runs, no
+# containers: those need the Incus host (experiment/vm/README.md).
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      # clang++ and cmake for the harness's context and build tests; valgrind for the real
+      # callgrind profile test (skipped without it).
+      - name: Install C++ tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang cmake valgrind
+
+      - name: Install Python and dependencies
+        run: |
+          uv python install 3.15
+          uv sync --frozen
+
+      # The pinned baseline repositories (public), which the condition tests materialize.
+      - name: Fetch baseline cache
+        run: uv run --frozen python experiment/baselines/fetch_cache.py --from-upstream
+
+      - name: Harness tests
+        run: uv run --frozen pytest -q harness/tests
+
+      - name: Experiment tests
+        run: uv run --frozen pytest -q experiment/tests
+
+      - name: Evaluator tests
+        run: uv run --frozen pytest -q benchmark/private/evaluator/tests

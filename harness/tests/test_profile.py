@@ -3,9 +3,9 @@ import textwrap
 from pathlib import Path
 
 import pytest
-from conftest import make_goal, rejects, wt
+from conftest import TEST_CONFIG, make_goal, make_ready, rejects, wt
 
-from cpph.profile import parse_callgrind, rank, rounds_of, stop_state
+from cpph.profile import StopRule, parse_callgrind, rank, rounds_of, stop_state, summary, tracked_history
 from cpph.service import Harness
 
 CALLGRIND = textwrap.dedent("""\
@@ -177,3 +177,65 @@ def test_profile_ranks_real_program_and_tracks_rounds(repo):
 def test_profile_requires_an_allowlisted_program(opened):
     rejects("disallowed_command", opened.profile, ["python3", "-c", "1"])
     rejects("bad_argument", opened.profile, [])
+
+
+def test_stop_thresholds_are_settings():
+    p1 = prof("P1", 400, ("a", 60), ("b", 50))
+    p2 = prof("P2", 370, ("b", 50), ("a", 25))  # counted round, total -7.5%
+    rounds = rounds_of([p1, p2])
+    assert stop_state(rounds, p2)["reached"]
+    assert not stop_state(rounds, p2, StopRule(stop_gain_pct=5))["reached"]
+    big = prof("P9", 1000, ("only", 80))  # 8% of the total
+    assert not stop_state([], big)["reached"] and stop_state([], big, StopRule(min_target_pct=10))["reached"]
+
+
+def test_tracked_history_follows_the_first_command_and_rewinds_on_revert():
+    a = [{"argv": ["build/x"], "snapshot": s, "profile_id": f"P{i}"} for i, s in enumerate("abcb", 1)]
+    other = {"argv": ["build/y"], "snapshot": "z", "profile_id": "P9"}
+    assert [p["profile_id"] for p in tracked_history([a[0], other, a[1], a[2], a[3]])] == ["P1", "P4"]
+
+
+def _record_profiles(h, *profiles):
+    """Write a profile index as `cpph profile` would, without running callgrind."""
+    att = h.store.load_state()["active_attempt"]
+    d = h.store.dir / "attempts" / att / "profiles"
+    d.mkdir(parents=True, exist_ok=True)
+    h.store.write_json(d / "index.json", list(profiles))
+
+
+def _keep_going_profile(snapshot):
+    return {**prof("P1", 1000, ("heavy", 600), ("light", 100)), "argv": ["build/prog"], "snapshot": snapshot}
+
+
+def test_enforced_stop_blocks_delivery_and_status_summarizes_it(opened):
+    snap = make_ready(opened)
+    _record_profiles(opened, _keep_going_profile(snap))
+    st = opened.status()["active_attempt"]
+    assert st["state"] == "open"  # an unreached stop counts like a failing check
+    assert any(b["kind"] == "profile_stop_not_reached" for b in st["readiness"]["blockers"])
+    p = st["profile"]
+    assert p["enforced"] and p["current"] and p["rounds"] == 0 and not p["stop"]["reached"]
+    assert "not done: keep going; next target heavy" in p["line"]
+    rejects("not_ready", opened.deliver, snap)
+
+
+def test_advisory_stop_reports_but_does_not_block(repo):
+    h = Harness(repo)
+    h.init({**TEST_CONFIG, "profile_stop": {"enforce": False}})
+    h.goal_set(make_goal())
+    h.attempt_open("tester", "fixture prompt")
+    snap = make_ready(h)
+    _record_profiles(h, _keep_going_profile(snap))
+    st = h.status()["active_attempt"]
+    assert st["state"] == "ready" and st["readiness"]["blockers"] == []
+    assert not st["profile"]["enforced"] and "advisory only" in st["profile"]["line"]
+    assert h.deliver(snap)["state"] == "delivered"
+
+
+def test_profile_stop_config_is_validated(repo):
+    rejects("invalid_config", Harness(repo).init, {**TEST_CONFIG, "profile_stop": {"enforce": "no"}})
+    rejects("invalid_config", Harness(repo).init, {**TEST_CONFIG, "profile_stop": {"stop_gain": 5}})
+
+
+def test_summary_is_none_without_profiles():
+    assert summary([]) is None

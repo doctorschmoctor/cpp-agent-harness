@@ -99,7 +99,8 @@ class Harness:
         att["history"].append({"at": att["updated_at"], "event": event, "from": frm.value, "to": to.value, **data})
         self.store.audit("transition", attempt=att["id"], trigger=event, src=frm.value, dst=to.value, **data)
 
-    def _readiness(self, state: dict, att: dict, cur_hash: str, cur_manifest: snapshot.Manifest) -> dict:
+    def _readiness(self, state: dict, att: dict, cur_hash: str, cur_manifest: snapshot.Manifest,
+                   config: dict) -> dict:
         goal, gv = state["goal"], state["goal_version"]
         cfg = state["config_sha256"]
         blockers: list[dict] = []
@@ -130,7 +131,7 @@ class Harness:
         if any(b < a for a, b in zip(seq, seq[1:])):
             blockers.append({"kind": "check_order", "detail": "rerun required checks in declared order on this "
                              "snapshot (`cpph check run --all`)"})
-        blockers += self._profile_blockers(att, cur_hash)
+        blockers += self._profile_blockers(att, cur_hash, config)
         checks_ok = not blockers
         reviews = [r for r in att["reviews"] if r["snapshot"] == cur_hash and r["goal_version"] == gv]
         review = reviews[-1] if reviews else None
@@ -147,7 +148,7 @@ class Harness:
         if State(att["state"]) in TERMINAL:
             return None
         cur_hash, cur_manifest = self._snapshot(self.worktree(att), config)
-        r = self._readiness(state, att, cur_hash, cur_manifest)
+        r = self._readiness(state, att, cur_hash, cur_manifest, config)
         target = State.READY if r["ready"] else State.VERIFIED if r["checks_ok"] else State.OPEN
         cur = State(att["state"])
         if cur in (State.VERIFIED, State.READY) and target == State.OPEN:
@@ -223,6 +224,10 @@ class Harness:
             self._save(state)
             out["active_attempt"] = {"id": att["id"], "state": att["state"], "worktree": str(self.worktree(att)),
                                      "base_commit": att["base_commit"], "readiness": r}
+            prof = profiling.summary(self._profiles(att)[1], profiling.StopRule.from_config(config),
+                                     r and r["snapshot"])
+            if prof:
+                out["active_attempt"]["profile"] = prof
         return out
 
     # -------------------------------------------------------------------- goal
@@ -433,20 +438,6 @@ class Harness:
         index_path = prof_dir / "index.json"
         return prof_dir, (self.store.read_json(index_path) if index_path.exists() else [])
 
-    @staticmethod
-    def _tracked(index: list[dict]) -> list[dict]:
-        """The history of the attempt's first profiled command. A profile on a snapshot seen earlier
-        rewinds the history to that point, so a reverted experiment leaves no round behind."""
-        history: list[dict] = []
-        for p in index:
-            if p["argv"] != index[0]["argv"]:
-                continue
-            seen = next((i for i, h in enumerate(history) if h["snapshot"] == p["snapshot"]), None)
-            if seen is not None:
-                del history[seen:]
-            history.append(p)
-        return history
-
     @operation
     def profile(self, argv: list[str], timeout_s: float | None = None) -> dict:
         """Profile an allowlisted program under callgrind in the attempt worktree, rank the in-scope
@@ -482,24 +473,28 @@ class Harness:
             out["warning"] = ("the program has no debug info, so functions cannot be matched to scope; profile a "
                               "separate build with -g and the same optimization, e.g. "
                               "cmake -S . -B build-prof -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-g")
-        tracked = self._tracked(index)
+        tracked = profiling.tracked_history(index)
         if argv == index[0]["argv"]:
-            rounds = profiling.rounds_of(tracked)
+            rule = profiling.StopRule.from_config(config)
+            rounds = profiling.rounds_of(tracked, rule)
             out["rounds"] = rounds
-            out["stop"] = profiling.stop_state(rounds, tracked[-1])
+            out["stop"] = {**profiling.stop_state(rounds, tracked[-1], rule), "enforced": rule.enforce}
         return out
 
-    def _profile_blockers(self, att: dict, cur_hash: str) -> list[dict]:
+    def _profile_blockers(self, att: dict, cur_hash: str, config: dict) -> list[dict]:
         """Once an attempt has profiled, delivery needs a profile of the tracked command on this
-        snapshot whose history says to stop."""
+        snapshot whose history says to stop, unless the config makes the stop rule advisory."""
+        rule = profiling.StopRule.from_config(config)
+        if not rule.enforce:
+            return []
         _, index = self._profiles(att)
-        tracked = self._tracked(index)
+        tracked = profiling.tracked_history(index)
         if not tracked:
             return []
         if tracked[-1]["snapshot"] != cur_hash:
             return [{"kind": "profile_stale", "detail": "profile the tracked command on this snapshot: "
                      "cpph profile -- " + " ".join(index[0]["argv"])}]
-        stop = profiling.stop_state(profiling.rounds_of(tracked), tracked[-1])
+        stop = profiling.stop_state(profiling.rounds_of(tracked, rule), tracked[-1], rule)
         return [] if stop["reached"] else [{"kind": "profile_stop_not_reached", "detail": stop["reason"]}]
 
     # ------------------------------------------------------------------ review

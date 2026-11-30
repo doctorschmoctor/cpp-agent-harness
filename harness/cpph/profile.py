@@ -12,6 +12,9 @@ function's own cost. A round whose target's own cost did not move did not touch 
 counts nor uses the target up. Measuring the saving on the total keeps inlining or moving code from
 passing as a saving. The search stops after a counted round that saved little, or once every in-scope
 function above the minimum share has been tried.
+
+The two stop thresholds and whether `deliver` waits for the stop are settings (`profile_stop` in
+.cpph/config.json, see StopRule). The defaults are the rule the final experiment ran with.
 """
 
 from __future__ import annotations
@@ -22,9 +25,24 @@ from pathlib import Path
 from . import snapshot
 
 COUNTED_SHARE = 0.5      # a round counts when the total fell by at least this share of the target's own cost
-STOP_GAIN_PCT = 10.0     # stop after a counted round that cut the total by less than this
-MIN_TARGET_PCT = 5.0     # stop when the top in-scope function is below this share of the total
+STOP_GAIN_PCT = 10.0     # default: stop after a counted round that cut the total by less than this
+MIN_TARGET_PCT = 5.0     # default: stop when the top in-scope function is below this share of the total
 TOUCH_SHARE = 0.01       # a round touched its target when the target's own cost moved by more than this share
+
+
+@dataclass(frozen=True)
+class StopRule:
+    """When the profile history says to stop, and whether delivery waits for it."""
+    stop_gain_pct: float = STOP_GAIN_PCT
+    min_target_pct: float = MIN_TARGET_PCT
+    enforce: bool = True  # False: `stop` is still reported, but `deliver` does not wait for it
+
+    @classmethod
+    def from_config(cls, config: dict) -> "StopRule":
+        return cls(**(config.get("profile_stop") or {}))
+
+
+DEFAULT_RULE = StopRule()
 
 
 @dataclass
@@ -157,23 +175,37 @@ def _exhausted(rounds: list[dict], latest: dict) -> set[str]:
     return used
 
 
-def next_target(profile: dict, exhausted: set[str]) -> dict | None:
+def next_target(profile: dict, exhausted: set[str], rule: StopRule = DEFAULT_RULE) -> dict | None:
     """The costliest in-scope function at or above the minimum share that no failed round has targeted."""
     for row in profile["in_scope"]:
-        if row["share_pct"] is not None and row["share_pct"] < MIN_TARGET_PCT:
+        if row["share_pct"] is not None and row["share_pct"] < rule.min_target_pct:
             return None
         if base_name(row["function"]) not in exhausted:
             return row
     return None
 
 
-def rounds_of(history: list[dict]) -> list[dict]:
+def tracked_history(index: list[dict]) -> list[dict]:
+    """The history of the attempt's first profiled command. A profile on a snapshot seen earlier
+    rewinds the history to that point, so a reverted experiment leaves no round behind."""
+    history: list[dict] = []
+    for p in index:
+        if p["argv"] != index[0]["argv"]:
+            continue
+        seen = next((i for i, h in enumerate(history) if h["snapshot"] == p["snapshot"]), None)
+        if seen is not None:
+            del history[seen:]
+        history.append(p)
+    return history
+
+
+def rounds_of(history: list[dict], rule: StopRule = DEFAULT_RULE) -> list[dict]:
     """Rounds along a history of profiles. Each targets the earlier profile's costliest function not
     yet tried in a round that did not count, and counts when the total fell by at least half of
     that function's own cost."""
     rounds: list[dict] = []
     for previous, current in zip(history, history[1:]):
-        target = next_target(previous, _exhausted(rounds, previous))
+        target = next_target(previous, _exhausted(rounds, previous), rule)
         name = target and base_name(target["function"])
         saved = previous["total_ir"] - current["total_ir"]
         now = _own(current, name) if target else None
@@ -188,15 +220,43 @@ def rounds_of(history: list[dict]) -> list[dict]:
     return rounds
 
 
-def stop_state(rounds: list[dict], latest: dict) -> dict:
+def stop_state(rounds: list[dict], latest: dict, rule: StopRule = DEFAULT_RULE) -> dict:
     """Whether the profile history says to stop, the reason, and the next target."""
     if rounds:
         last = rounds[-1]
-        if last["counts"] and last["total_change_pct"] is not None and last["total_change_pct"] > -STOP_GAIN_PCT:
-            return {"reached": True, "reason": f"the last counted round cut the total by less than {STOP_GAIN_PCT}%"}
-    target = next_target(latest, _exhausted(rounds, latest))
+        if last["counts"] and last["total_change_pct"] is not None and last["total_change_pct"] > -rule.stop_gain_pct:
+            return {"reached": True,
+                    "reason": f"the last counted round cut the total by less than {rule.stop_gain_pct:g}%"}
+    target = next_target(latest, _exhausted(rounds, latest), rule)
     if target is None:
-        return {"reached": True, "reason": f"every in-scope function at {MIN_TARGET_PCT}% or more of the total "
+        return {"reached": True, "reason": f"every in-scope function at {rule.min_target_pct:g}% or more of the total "
                                            "has been targeted"}
     return {"reached": False, "next_target": target["function"],
             "reason": f"keep going; next target {base_name(target['function'])}"}
+
+
+def summary(index: list[dict], rule: StopRule = DEFAULT_RULE, snapshot_hash: str | None = None) -> dict | None:
+    """One-glance view of an attempt's profiling: the tracked command, its rounds, and the stop state.
+    `current` says whether the latest tracked profile is of `snapshot_hash` (when given)."""
+    history = tracked_history(index)
+    if not history:
+        return None
+    rounds = rounds_of(history, rule)
+    stop = stop_state(rounds, history[-1], rule)
+    out = {"tracked_command": index[0]["argv"], "profiles": len(index), "rounds": len(rounds),
+           "counted_rounds": sum(1 for r in rounds if r["counts"]),
+           "total_ir_first": history[0]["total_ir"], "total_ir_latest": history[-1]["total_ir"],
+           "stop": stop, "enforced": rule.enforce}
+    if snapshot_hash is not None:
+        out["current"] = history[-1]["snapshot"] == snapshot_hash
+    last = rounds[-1] if rounds else None
+    parts = [f"round {len(rounds)}" if rounds else "no rounds yet"]
+    if last and last["total_change_pct"] is not None:
+        parts.append(f"last change {last['total_change_pct']:+g}%")
+    if out.get("current") is False:
+        parts.append("stale: profile this snapshot")
+    parts.append(("stop reached: " if stop["reached"] else "not done: ") + stop["reason"])
+    if not rule.enforce:
+        parts.append("advisory only (deliver does not wait)")
+    out["line"] = "; ".join(parts)
+    return out

@@ -11,7 +11,8 @@ import json
 import re
 from pathlib import Path
 
-ENTRY_SKILL = {"none": None, "cpph": "cpp-perf", "pstack": "poteto-mode", "superpowers": "using-superpowers"}
+ENTRY_SKILL = {"none": None, "cpph": "cpp-perf", "cpph-nostop": "cpp-perf", "pstack": "poteto-mode",
+               "superpowers": "using-superpowers"}
 SKILL_PATH = re.compile(r"\.agents/skills/([A-Za-z0-9._-]+)/([A-Za-z0-9._/-]+)")
 CATALOG_LINE = re.compile(r"^- ([A-Za-z0-9._:-]+):", re.M)
 INJECTED = re.compile(r"<skill>\s*<name>([^<]+)</name>")
@@ -150,6 +151,7 @@ def collect(condition: str, usage_raw_threads: dict, streams: list[dict], worksp
     activated = {
         "none": None,
         "cpph": bool(rec["cpph_cli_invocations"] or rec["cpph_mcp_calls_rollout"] or mcp_stream),
+        "cpph-nostop": bool(rec["cpph_cli_invocations"] or rec["cpph_mcp_calls_rollout"] or mcp_stream),
         "pstack": bool(rec["entry_skill_injected"] or rec["entry_skill_read"]),
         "superpowers": bool(skill_reads),  # auto-activation: the agent must open a skill itself
     }[condition]
@@ -157,6 +159,7 @@ def collect(condition: str, usage_raw_threads: dict, streams: list[dict], worksp
     rec["activated_rule"] = {
         "none": "no controls",
         "cpph": "at least one cpph CLI command or cpph MCP call by any thread",
+        "cpph-nostop": "at least one cpph CLI command or cpph MCP call by any thread",
         "pstack": "$poteto-mode injected or a pstack skill file opened",
         "superpowers": "at least one skill file under ~/.agents/skills opened",
     }[condition]

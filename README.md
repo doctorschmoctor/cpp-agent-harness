@@ -15,7 +15,7 @@ This project tests whether a C++-specific evidence-and-acceptance workflow helps
 | Latency thresholds | Done. Calibrated on shift-01 (`benchmark/private/CALIBRATION.md`, `results/calibration/`). |
 | Experiment runner and token accounting (`experiment/run.py`) | Done. Parallel blocks with serial scoring, tested end to end with fake agents only. |
 | Freeze (`experiment/FREEZE.json`) | Done, 2026-11-19. |
-| Agent runs (smoke test, final batch) | Done. Final batch `final-1`: 64 scored runs (`results/final-1/`). |
+| Agent runs (smoke test, final batch) | Done. Final batch `final-1`: 64 scored runs (`results/final-1/`; readable summary in `REPORT.md`). |
 | Analysis and paper | Done. |
 
 ## Repository layout
@@ -34,7 +34,7 @@ experiment/baselines/    Baseline pins, documentation, cache fetcher, and per-co
 experiment/vm/           Golden image recipe, per-run container lifecycle (runvm.py), isolation checks
 experiment/vm/host/      One-time host setup: Incus, host firewall, host layout (host.json)
 results/                 Calibration and final-batch records; results/final-1/analysis.py recomputes every reported number
-scripts/                 bootstrap.sh, run_batch.sh (systemd user service), calibration_report.py, harness_tests_in_golden.sh
+scripts/                 bootstrap.sh, run_batch.sh (systemd user service), calibration_report.py, report.py, harness_tests_in_golden.sh
 ```
 
 ## Requirements
@@ -66,6 +66,8 @@ scripts/bootstrap.sh
 4. Refreshes the golden image and runs the isolation checks in a fresh container.
 
 `scripts/harness_tests_in_golden.sh` runs the harness tests inside a container from the golden image, which has the clang that the harness's symbol lookup needs.
+
+Without the Incus host, the three test suites also run on GitHub Actions (`.github/workflows/tests.yml`, Ubuntu 24.04 with clang, cmake, and valgrind, baseline cache cloned with `fetch_cache.py --from-upstream`), or locally with `uv run pytest -q <suite>` for each of `harness/tests`, `experiment/tests`, and `benchmark/private/evaluator/tests` (separately: each suite has its own `conftest`).
 
 The large files live on the GitHub release [`assets-v1`](https://github.com/doctorschmoctor/cpp-agent-harness/releases/tag/assets-v1) because they exceed Git's file size limits:
 
@@ -162,10 +164,16 @@ uv run python experiment/run.py final --dry-run   # 8 final tasks x 4 conditions
 scripts/run_batch.sh final final --confirmed-by-owner   # refuses to start if FREEZE.json does not match
 
 uv run python experiment/run.py rescore --batch <name>  # score attempts that lack a score
+uv run python scripts/report.py --batch <name> --chart --out results/<name>/REPORT.md  # readable summary
 touch results/<batch>/RESUME                            # end a usage or rate-limit wait now
+
+# Ablation (after final-1, not frozen): cpph vs cpph-nostop, whose profile stop rule is advice only
+uv run python experiment/run.py ablation --dry-run      # 8 final tasks x 2 conditions x 2
+scripts/run_batch.sh ablation ablation --confirmed-by-owner
+uv run python experiment/run.py profile-rounds --batch <name>  # profile_rounds.json from workspace archives
 ```
 
-Results go to `results/<batch>/`. Test-only `--fake-agent MODE` runs make no model calls and go to `results/fake-*` (not committed).
+`FREEZE.json` records the tree `final-1` ran on (commit `901c3f8`). Later changes (the ablation condition, the `profile_stop` setting, `profile_rounds.json`) make `check-freeze` list differences, so `final` refuses to start; `ablation` does not check the freeze. Results go to `results/<batch>/`. Each cpph run also gets `profile_rounds.json`: every profile's instruction count, each round's target, and the stop state. Test-only `--fake-agent MODE` runs make no model calls and go to `results/fake-*` (not committed).
 
 ## Experiment design summary
 

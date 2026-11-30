@@ -72,7 +72,7 @@ def test_workspace_archive_roundtrip(tmp_path):
 
 def test_every_condition_gets_the_same_git_writable_rule(tmp_path):
     from runlib import conditions
-    for c in config.CONDITIONS:
+    for c in config.ALL_CONDITIONS:
         ws = tmp_path / c / "workspace"
         rec = conditions.materialize(c, tmp_path / c, ws)
         assert rec["argv"][-2:] == ["-c", f'sandbox_workspace_write.writable_roots=["{ws}/.git"]']

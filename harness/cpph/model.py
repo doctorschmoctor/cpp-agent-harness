@@ -87,6 +87,13 @@ CONFIG_SCHEMA = {
         },
         "snapshot_exclude": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "configure_args": {"type": "array", "items": {"type": "string"}},
+        # Optional; omitted means the defaults in profile.StopRule (the rule the final experiment used).
+        "profile_stop": {
+            "type": "object", "additionalProperties": False,
+            "properties": {"stop_gain_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+                           "min_target_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+                           "enforce": {"type": "boolean"}},
+        },
     },
 }
 
