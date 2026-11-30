@@ -15,7 +15,7 @@ This project tests whether a C++-specific evidence-and-acceptance workflow helps
 | Latency thresholds | Done. Calibrated on shift-01 (`benchmark/private/CALIBRATION.md`, `results/calibration/`). |
 | Experiment runner and token accounting (`experiment/run.py`) | Done. Parallel blocks with serial scoring, tested end to end with fake agents only. |
 | Freeze (`experiment/FREEZE.json`) | Done, 2026-11-19. |
-| Agent runs (smoke test, final batch) | Done. Final batch `final-1`: 64 scored runs (`results/final-1/`). |
+| Agent runs (smoke test, final batch) | Done. Final batch `final-1`: 64 scored runs (`results/final-1/`; readable summary in `REPORT.md`). |
 | Analysis and paper | Done. |
 
 ## Repository layout
@@ -34,7 +34,7 @@ experiment/baselines/    Baseline pins, documentation, cache fetcher, and per-co
 experiment/vm/           Golden image recipe, per-run container lifecycle (runvm.py), isolation checks
 experiment/vm/host/      One-time host setup: Incus, host firewall, host layout (host.json)
 results/                 Calibration and final-batch records; results/final-1/analysis.py recomputes every reported number
-scripts/                 bootstrap.sh, run_batch.sh (systemd user service), calibration_report.py, harness_tests_in_golden.sh
+scripts/                 bootstrap.sh, run_batch.sh (systemd user service), calibration_report.py, report.py, harness_tests_in_golden.sh
 ```
 
 ## Requirements
@@ -162,6 +162,7 @@ uv run python experiment/run.py final --dry-run   # 8 final tasks x 4 conditions
 scripts/run_batch.sh final final --confirmed-by-owner   # refuses to start if FREEZE.json does not match
 
 uv run python experiment/run.py rescore --batch <name>  # score attempts that lack a score
+uv run python scripts/report.py --batch <name> --chart --out results/<name>/REPORT.md  # readable summary
 touch results/<batch>/RESUME                            # end a usage or rate-limit wait now
 
 # Ablation (after final-1, not frozen): cpph vs cpph-nostop, whose profile stop rule is advice only
