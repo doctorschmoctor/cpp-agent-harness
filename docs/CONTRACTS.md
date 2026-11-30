@@ -1,6 +1,6 @@
 # Interfaces between workstreams
 
-These contracts let the benchmark, harness, baselines, runner, and report work proceed in parallel. Change a contract only through the coordinator, and record the change in the decision log in `PROJECT_PLAN.md`.
+These are the interfaces between the benchmark, harness, baselines, runner, and report.
 
 ## Directory ownership
 
@@ -15,11 +15,11 @@ These contracts let the benchmark, harness, baselines, runner, and report work p
 | `experiment/` (other) | runner | No |
 | `results/`, `report/` | analysis | No |
 
-Python code uses the root `pyproject.toml` through `uv run`. Ask the coordinator to add a dependency.
+Python code uses the root `pyproject.toml` through `uv run`.
 
 ## Toolchain
 
-Linux only. Ubuntu 24.04.5 x86-64 golden image (Incus containers on shift-01; the earlier arm64 OrbStack image is on branch `archive/orbstack-calibration`): clang 18.1.3 with libstdc++ 13, CMake 3.28.3, make 4.3, valgrind 3.22.0, heaptrack 1.5.0. C++20, Release builds with the flags fixed in `benchmark/cpp-project/CMakeLists.txt`. Python 3.15 through uv. Exact versions: `experiment/vm/golden.manifest.json`. Record any change in the decision log.
+Linux only. Ubuntu 24.04.5 x86-64 golden image (Incus containers on shift-01; the earlier arm64 OrbStack image is on branch `archive/orbstack-calibration`): clang 18.1.3 with libstdc++ 13, CMake 3.28.3, make 4.3, valgrind 3.22.0, heaptrack 1.5.0. C++20, Release builds with the flags fixed in `benchmark/cpp-project/CMakeLists.txt`. Python 3.15 through uv. Exact versions: `experiment/vm/golden.manifest.json`.
 
 ## Task manifest: `benchmark/tasks/<task_id>/task.json`
 
@@ -39,7 +39,7 @@ Task IDs have the form `T01`..`T12`.
 }
 ```
 
-- `split` is `dev`, `final`, or `unassigned`. The coordinator assigns and freezes it.
+- `split` is `dev`, `final`, or `unassigned`. The split is frozen in `experiment/FREEZE.json`.
 - `allowed_paths` are glob patterns relative to the project root. Any changed, added, or deleted path outside them is an edit-integrity violation.
 - `statement.md` describes observable behavior, the workload, constraints, and the measured objective. It must not prescribe one implementation.
 - Paths that are always protected: `tests/`, `bench/`, `cmake/`, every `CMakeLists.txt` not matched by `allowed_paths`, `tools/`, and data fixtures.

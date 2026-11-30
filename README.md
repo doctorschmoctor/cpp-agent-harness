@@ -2,7 +2,7 @@
 
 This project tests whether a C++-specific evidence-and-acceptance workflow helps a coding agent make correct, verified performance improvements, and what that costs in time and tokens. The same agent (Codex CLI with `gpt-6.1-terra`) works on C++ performance tasks in four conditions. One condition has no added controls, one uses this project's harness, and two use published skill packs. An independent evaluator then scores every result on correctness, latency, memory, and edit integrity.
 
-`PROJECT_PLAN.md` holds the research plan and, at the bottom, the dated decision log, including every deviation from the plan. `docs/CONTRACTS.md` defines the interfaces between components. `experiment/PROTOCOL.md` states the runner's predeclared rules.
+`docs/CONTRACTS.md` defines the interfaces between components. `experiment/PROTOCOL.md` states the runner's predeclared rules.
 
 ## Status
 
@@ -12,16 +12,15 @@ This project tests whether a C++-specific evidence-and-acceptance workflow helps
 | Baseline inventory and pinned installs | Done. Pins are in `experiment/baselines/pins.json`. |
 | Run and scoring containers, golden image | Done, on Incus (shift-01). 52 isolation checks pass. |
 | C++ benchmark (`streambench`, evaluator) | Done. 9 tasks built: T01 (development, smoke test) and 8 final tasks. |
-| Latency thresholds | Recalibration on shift-01 in progress (`benchmark/private/CALIBRATION.md`). |
+| Latency thresholds | Done. Calibrated on shift-01 (`benchmark/private/CALIBRATION.md`, `results/calibration/`). |
 | Experiment runner and token accounting (`experiment/run.py`) | Done. Parallel blocks with serial scoring, tested end to end with fake agents only. |
-| Freeze (`experiment/FREEZE.json`) | After calibration. |
-| Agent runs (smoke test, final batch) | Not started. Waiting for the owners' go-ahead. |
-| Analysis and paper (`report/`) | Not started. |
+| Freeze (`experiment/FREEZE.json`) | Done, 2026-11-19. |
+| Agent runs (smoke test, final batch) | Done. Final batch `final-1`: 64 scored runs (`results/final-1/`). |
+| Analysis and paper | Done. |
 
 ## Repository layout
 
 ```text
-PROJECT_PLAN.md          Research plan and decision log
 docs/CONTRACTS.md        Interfaces between components
 docs/proposal/           Copies of the original proposal documents
 harness/                 cpph: goal/attempt/evidence/review state machine, CLI, MCP adapter, tests
@@ -34,6 +33,7 @@ experiment/run.py        Experiment runner (experiment/runlib/), protocol in exp
 experiment/baselines/    Baseline pins, documentation, cache fetcher, and per-condition installer
 experiment/vm/           Golden image recipe, per-run container lifecycle (runvm.py), isolation checks
 experiment/vm/host/      One-time host setup: Incus, host firewall, host layout (host.json)
+results/                 Calibration and final-batch records; results/final-1/analysis.py recomputes every reported number
 scripts/                 bootstrap.sh, run_batch.sh (systemd user service), calibration_report.py, harness_tests_in_golden.sh
 ```
 
@@ -76,8 +76,8 @@ The large files live on the GitHub release [`assets-v1`](https://github.com/doct
 
 `scripts/bootstrap.sh --rebuild` builds both from source instead.
 
-- **Golden image:** a rebuilt image has the same pinned package versions (Ubuntu apt snapshot `20261117T000000Z`; every version is in `experiment/vm/golden.manifest.json`) but is not byte-identical, so it gets a new sha256. `build_golden.py` writes it to `golden.image.json`; commit that file if the rebuilt image becomes the reference, and record the change in the decision log.
-- **Baseline cache:** a rebuilt cache is identical at the pinned commit SHAs, as long as the upstream repositories still exist. It no longer includes the dropped Matt Pocock condition; the published archive still does, and nothing reads that part.
+- **Golden image:** a rebuilt image has the same pinned package versions (Ubuntu apt snapshot `20261117T000000Z`; every version is in `experiment/vm/golden.manifest.json`) but is not byte-identical, so it gets a new sha256. `build_golden.py` writes it to `golden.image.json`; commit that file if the rebuilt image becomes the reference.
+- **Baseline cache:** a rebuilt cache is identical at the pinned commit SHAs, as long as the upstream repositories still exist.
 
 ## Pinned environment
 
@@ -158,7 +158,7 @@ uv run python experiment/run.py check-freeze      # compare the current tree wit
 
 uv run python experiment/run.py smoke --dry-run   # T01 x 4 conditions x 1: schedule and prompts
 scripts/run_batch.sh smoke smoke --confirmed-by-owner
-uv run python experiment/run.py final --dry-run   # 8 final tasks x 4 conditions x 1
+uv run python experiment/run.py final --dry-run   # 8 final tasks x 4 conditions x 2
 scripts/run_batch.sh final final --confirmed-by-owner   # refuses to start if FREEZE.json does not match
 
 uv run python experiment/run.py rescore --batch <name>  # score attempts that lack a score
@@ -169,7 +169,7 @@ Results go to `results/<batch>/`. Test-only `--fake-agent MODE` runs make no mod
 
 ## Experiment design summary
 
-- **Tasks:** 9 built performance tasks on `streambench`, with a fixed split: T01 for the smoke test, and 8 final tasks (T02, T04, T05, T06, T07, T08, T10, T11). The design catalog has 12; T03, T09, and T12 were not built (decision log).
+- **Tasks:** 9 built performance tasks on `streambench`, with a fixed split: T01 for the smoke test, and 8 final tasks (T02, T04, T05, T06, T07, T08, T10, T11). The design catalog has 12; T03, T09, and T12 were not built.
 - **Conditions:** no controls, `cpph` + `cpp-perf`, pstack (bemoat port of v0.15.9), and Superpowers v7.0.2.
 - **Runs:** 2 runs per task per condition, so 64 final runs, each with a 30-minute agent wall-clock limit that the prompt does not state. A 4-run smoke test (T01, 1 per condition) precedes them and is not analyzed.
 - **Execution:** each task is one block. Its 4 conditions run in parallel, each in its own container on its own 4 CPUs; their candidates are then scored one at a time with nothing else running. Before each block, the runner waits if subscription usage is above 85% and stops if the Codex login would refresh during the block. Rate limits pause the whole batch until the reset.

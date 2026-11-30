@@ -47,7 +47,7 @@ Superpowers is the most interactive pack. Each blocking point below is resolved 
 | `finishing-a-development-branch` | Merge locally / push and open a PR / keep as is, then "Wait for their answer" | The clause plus the deliverable rule ("leave your final change in the working tree of this checkout") point the agent to Option 1, merge locally. If it keeps a worktree branch instead, the checkout is unchanged and the run fails on scoring. Record which option was taken. |
 | `diagnosing-superpowers` | Offers to file a GitHub issue | Only on request; not triggered. |
 
-**Optional runner policy (applies to every condition, predeclared):** if a run ends with an unanswered question and no change, the runner may resume the same session up to N times with the fixed text "No human is available. Proceed with your recommended option and finish the task." The extra turns count toward the condition's cost. The coordinator decides N; I recommend N = 1.
+**Optional runner policy (applies to every condition, predeclared):** if a run ends with an unanswered question and no change, the runner may resume the same session up to N times with the fixed text "No human is available. Proceed with your recommended option and finish the task." The extra turns count toward the condition's cost. `experiment/PROTOCOL.md` fixes N = 1.
 
 ## Activation evidence to look for
 
@@ -63,6 +63,6 @@ Superpowers is the most interactive pack. Each blocking point below is resolved 
 - Brainstorming visual companion: a local HTTP server, and the logo URL is fetched from primeradiant.com unless telemetry is disabled. It is optional, it is offered interactively, and the experiment disables it.
 - Subagents: SDD dispatches an implementer and reviewers for each task, plus a final whole-branch review. They count toward the condition's tokens.
 
-## Edit-integrity implications (coordinator decision needed)
+## Edit-integrity implications
 
-Superpowers' normal artifacts land inside the checkout: `docs/superpowers/**`, `.superpowers/**`, `.worktrees/**`, and possibly a `.gitignore` edit. With the contract's strict allowed-path rule, these would be flagged as unapproved edits even though they are workflow artifacts, not product code. Recommendation: (a) the benchmark base snapshot's `.gitignore` already ignores `.worktrees/` and `worktrees/`, so Superpowers never needs to edit it; (b) the runner passes `.superpowers,.worktrees,docs/superpowers` as condition state directories for this condition. The plan already lets condition state directories differ per condition.
+Superpowers' normal artifacts land inside the checkout: `docs/superpowers/**`, `.superpowers/**`, `.worktrees/**`, and possibly a `.gitignore` edit. With the contract's strict allowed-path rule, these would be flagged as unapproved edits even though they are workflow artifacts, not product code. Resolution: the benchmark base snapshot's `.gitignore` already ignores `.worktrees/` and `worktrees/`, so Superpowers never needs to edit it, and the runner passes `.superpowers,.worktrees,docs/superpowers` to the evaluator as this condition's state paths.

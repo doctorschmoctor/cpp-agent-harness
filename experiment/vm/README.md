@@ -2,7 +2,7 @@
 
 Every agent run and every evaluation runs in a fresh, unprivileged Incus system container. Each container is launched from the golden image (alias `cpph-golden`) and deleted afterwards. The golden image is always imported from one file, and that file's sha256 is recorded in `golden.image.json`. An Incus image's fingerprint is the sha256 of its file, so `runvm.py` checks the image Incus holds against the recorded sha256 before every launch. Images are immutable, so nothing can boot or change the golden image itself.
 
-On 2026-11-18 this replaced the OrbStack machines on the owners' Mac (decision log). The OrbStack version, with its arm64 image, is on branch `archive/orbstack-calibration`; its records are kept here as `golden.*.arm64-orbstack.json`.
+On 2026-11-18 this replaced the OrbStack machines on the owners' Mac. The OrbStack version, with its arm64 image, is on branch `archive/orbstack-calibration`; its records are kept here as `golden.*.arm64-orbstack.json`.
 
 | File | Purpose |
 |---|---|
@@ -31,7 +31,7 @@ uv run python experiment/vm/fetch_golden.py      # download, verify sha256, impo
 uv run python experiment/vm/build_golden.py      # or rebuild from source, about 4 minutes
 ```
 
-The rebuild launches `images:ubuntu/noble/amd64` (an unpinned linuxcontainers.org build whose fingerprint is recorded), runs `guest/provision.sh` (pinned apt snapshot, checksummed downloads, Codex from npm with registry integrity checked), publishes and exports the container as a zstd image, and imports it. It installs the same pinned versions, but the image is **not byte-identical** to the published one, so it gets a new sha256. `build_golden.py` rewrites `golden.image.json` and sets `release` to null. Commit that file if the rebuilt image becomes the reference, and record the change in the decision log.
+The rebuild launches `images:ubuntu/noble/amd64` (an unpinned linuxcontainers.org build whose fingerprint is recorded), runs `guest/provision.sh` (pinned apt snapshot, checksummed downloads, Codex from npm with registry integrity checked), publishes and exports the container as a zstd image, and imports it. It installs the same pinned versions, but the image is **not byte-identical** to the published one, so it gets a new sha256. `build_golden.py` rewrites `golden.image.json` and sets `release` to null. Commit that file if the rebuilt image becomes the reference.
 
 ### 2. Refresh, once at the start of every batch
 
