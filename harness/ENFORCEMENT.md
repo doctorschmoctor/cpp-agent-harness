@@ -56,6 +56,7 @@ All state lives in `<checkout>/.cpph/`:
 `DELIVERED` and `FAILED` are terminal. Any (state, event) pair outside `model.TRANSITIONS` raises `illegal_transition`. Before every operation, `_reconcile` recomputes the attempt's snapshot and readiness and moves the state only through legal edges:
 
 - `verify`: every required check's latest run on the current snapshot (same goal version, same config) passed. Those runs happened in declared order. At least one path changed. No changed path is outside `scope`.
+  Once the attempt has run `cpph profile`, `verify` also needs a profile of the tracked command on the current snapshot whose stop rule is reached (`profile.py`). The thresholds and whether this is enforced are set by the optional `profile_stop` config key (`stop_gain_pct`, default 10; `min_target_pct`, default 5; `enforce`, default true). With `enforce: false` the stop state is still reported but does not block. `cpph status` summarizes it in `active_attempt.profile.line`.
 - `review_approved`: `verify` holds, and the latest review of the current snapshot approves it.
 - `invalidate`: the evidence no longer holds. The audited reason is `snapshot_changed`, `goal_amended`, or `required_check_failed`.
 - `review_revoked`: a later rejecting review of the same snapshot.
