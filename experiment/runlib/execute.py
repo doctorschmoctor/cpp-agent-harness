@@ -32,7 +32,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import activation, classify, conditions, config, guards, notify, prompts, schedule, secretscan, usage, workspace
+from . import (activation, classify, conditions, config, guards, notify, profile_rounds, prompts, schedule, secretscan,
+               usage, workspace)
 
 PULL_EXCLUDE = ("./build*", "./.cpph/worktrees/*/build*", "./.cpph/context-build", "./.worktrees/*/build*")
 GUEST_RUNNER_DIR = "/opt/cpph-runner"
@@ -252,7 +253,7 @@ def run_attempt(batch: "Batch", slot: schedule.Slot, attempt_no: int, settings: 
                 _guest_write(rv, m, f"{GUEST_FAKE_DIR}/scenario.json", json.dumps(settings.fake_scenario).encode())
                 rv.guest(m.name, ["chmod", "-R", "a+rX,go-w", GUEST_FAKE_DIR])
                 rv.guest(m.name, ["chmod", "0755", f"{GUEST_FAKE_DIR}/fake_codex.py"])
-            if slot.condition == "cpph":
+            if slot.condition in config.CPPH_CONDITIONS:
                 setup = conditions.guest_setup(rv, m, cond, staging)
             if codex_auth is not None and settings.fake_scenario is None:
                 rv.push_codex_auth(m, env["CODEX_HOME"], codex_auth)
@@ -347,6 +348,10 @@ def run_attempt(batch: "Batch", slot: schedule.Slot, attempt_no: int, settings: 
     act = activation.collect(slot.condition, raw_threads, parsed, staging / "workspace" if has_ws else None,
                              base["commit"])
     (staging / "activation.json").write_text(json.dumps(act, indent=2) + "\n")
+    pr = profile_rounds.from_workspace(staging / "workspace") if has_ws else None
+    if pr is not None:
+        (staging / profile_rounds.FILENAME).write_text(json.dumps(pr, indent=2) + "\n")
+        rec["profile_rounds"] = pr["summary"]
     if has_ws:
         patch, changed_paths = workspace.make_patch(staging / "workspace", state_paths)
         (staging / "patch.diff").write_bytes(patch)
@@ -523,6 +528,7 @@ def row(rec: dict) -> dict:
         "score": rec.get("score"), "usage": rec.get("usage"), "activated": (rec.get("activation") or {}).get("activated"),
         "evaluator_wall_s": (rec.get("evaluator") or {}).get("wall_s"), "timestamps": rec.get("timestamps"),
         "rerun": rec.get("rerun"), "changed_paths": (rec.get("patch") or {}).get("changed_paths"),
+        "profile_rounds": rec.get("profile_rounds"),
     })
     return out
 

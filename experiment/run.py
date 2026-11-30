@@ -3,6 +3,10 @@
   uv run python experiment/run.py smoke  [--dry-run] [--confirmed-by-owner]   # T01 x 4 conditions x 1
   uv run python experiment/run.py final  [--dry-run] [--confirmed-by-owner]   # 8 final tasks x 4 x 1, frozen
   uv run python experiment/run.py one --task T01 --condition cpph [--dry-run] [--confirmed-by-owner]
+  uv run python experiment/run.py ablation [--tasks T05 T11] [--repeats 2] [--dry-run] [--confirmed-by-owner]
+                                         # cpph vs cpph-nostop (stop rule advisory), side by side
+  uv run python experiment/run.py profile-rounds --batch NAME [--force]
+                                         # write profile_rounds.json from each run's workspace archive
   uv run python experiment/run.py freeze [--seed N]      # write experiment/FREEZE.json
   uv run python experiment/run.py check-freeze           # compare the current tree with FREEZE.json
   uv run python experiment/run.py rescore --batch NAME   # evaluate attempts that lack a score
@@ -27,7 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from runlib import config, execute, freeze, prompts, workspace  # noqa: E402
+from runlib import config, execute, freeze, profile_rounds, prompts, workspace  # noqa: E402
 
 FAKE_MODES = ("edit", "question", "rate_limit", "auth_fail", "sleep", "token_burn")
 
@@ -126,8 +130,15 @@ def main(argv: list[str] | None = None) -> int:
     run_opts(sub.add_parser("final", help="8 final tasks x 4 conditions x 1; requires FREEZE.json"), final=True)
     p = sub.add_parser("one", help="one task x one condition")
     p.add_argument("--task", required=True)
-    p.add_argument("--condition", required=True, choices=config.CONDITIONS)
+    p.add_argument("--condition", required=True, choices=config.ALL_CONDITIONS)
     run_opts(p)
+    p = sub.add_parser("ablation", help="cpph vs cpph-nostop on the final tasks (not frozen)")
+    p.add_argument("--tasks", nargs="+", default=list(config.FINAL_TASKS))
+    p.add_argument("--repeats", type=int, default=config.ABLATION_REPEATS)
+    run_opts(p)
+    p = sub.add_parser("profile-rounds", help="write profile_rounds.json for each run of a batch")
+    p.add_argument("--batch", required=True)
+    p.add_argument("--force", action="store_true", help="rewrite existing profile_rounds.json files")
     p = sub.add_parser("freeze", help="record hashes and the final-run settings in experiment/FREEZE.json")
     p.add_argument("--seed", type=int, default=None)
     limit_opts(p)
@@ -156,6 +167,27 @@ def main(argv: list[str] | None = None) -> int:
         d = freeze.check(frozen["settings"])
         print("matches FREEZE.json" if not d else "differs from FREEZE.json:\n  " + "\n  ".join(d))
         return 1 if d else 0
+    if a.cmd == "profile-rounds":
+        runs = sorted((config.RESULTS / a.batch / "runs").glob("*"))
+        if not runs:
+            print(f"profile-rounds: no runs under results/{a.batch}/runs", file=sys.stderr)
+            return 2
+        for run_dir in runs:
+            out = run_dir / profile_rounds.FILENAME
+            archive = run_dir / execute.WORKSPACE_ARCHIVE
+            if out.exists() and not a.force:
+                status = "exists"
+            elif not archive.exists():
+                status = "no workspace archive (kept on the run host only?)"
+            else:
+                pr = profile_rounds.from_archive(archive)
+                if pr is None:
+                    status = "no cpph state"
+                else:
+                    out.write_text(json.dumps(pr, indent=2) + "\n")
+                    status = profile_rounds.one_line(pr)
+            print(f"{run_dir.name:28s} {status}")
+        return 0
     if a.cmd == "rescore":
         batch = execute.Batch(a.batch, "rescore", [], [], 0, 0)
         s = settings_from(a)
@@ -199,6 +231,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"final: task.json split is not 'final' for {bad}", file=sys.stderr)
             return 2
         tasks, conds, repeats, seed = list(config.FINAL_TASKS), list(config.CONDITIONS), config.FINAL_REPEATS, fs["seed"]
+    elif a.cmd == "ablation":
+        unknown = [t for t in a.tasks if t not in config.FINAL_TASKS + config.SMOKE_TASKS]
+        if unknown:
+            print(f"ablation: unknown task(s) {unknown}", file=sys.stderr)
+            return 2
+        tasks, conds, repeats = list(a.tasks), list(config.ABLATION_CONDITIONS), a.repeats
+        seed = a.seed if a.seed is not None else random.SystemRandom().randrange(1, 2**31)
     elif a.cmd == "smoke":
         tasks, conds, repeats = list(config.SMOKE_TASKS), list(config.CONDITIONS), config.SMOKE_REPEATS
         seed = a.seed if a.seed is not None else random.SystemRandom().randrange(1, 2**31)

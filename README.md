@@ -163,9 +163,14 @@ scripts/run_batch.sh final final --confirmed-by-owner   # refuses to start if FR
 
 uv run python experiment/run.py rescore --batch <name>  # score attempts that lack a score
 touch results/<batch>/RESUME                            # end a usage or rate-limit wait now
+
+# Ablation (after final-1, not frozen): cpph vs cpph-nostop, whose profile stop rule is advice only
+uv run python experiment/run.py ablation --dry-run      # 8 final tasks x 2 conditions x 2
+scripts/run_batch.sh ablation ablation --confirmed-by-owner
+uv run python experiment/run.py profile-rounds --batch <name>  # profile_rounds.json from workspace archives
 ```
 
-Results go to `results/<batch>/`. Test-only `--fake-agent MODE` runs make no model calls and go to `results/fake-*` (not committed).
+`FREEZE.json` records the tree `final-1` ran on (commit `901c3f8`). Later changes (the ablation condition, the `profile_stop` setting, `profile_rounds.json`) make `check-freeze` list differences, so `final` refuses to start; `ablation` does not check the freeze. Results go to `results/<batch>/`. Each cpph run also gets `profile_rounds.json`: every profile's instruction count, each round's target, and the stop state. Test-only `--fake-agent MODE` runs make no model calls and go to `results/fake-*` (not committed).
 
 ## Experiment design summary
 

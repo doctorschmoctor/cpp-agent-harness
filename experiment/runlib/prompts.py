@@ -41,7 +41,7 @@ def statement_body(statement: str) -> str:
 def condition_prefix(condition: str) -> str:
     if condition == "none":
         return ""
-    if condition == "cpph":
+    if condition in config.CPPH_CONDITIONS:
         return config.CPPH_PREFIX
     baseline = next(b for b in config.pins()["baselines"] if b["condition"] == condition)
     return baseline["hosts"][config.HOST].get("prompt_prefix", "")

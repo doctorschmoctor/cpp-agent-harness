@@ -18,3 +18,11 @@ report/build/
 !/results/final-1/runs/*/usage.json
 !/results/final-1/runs/*/activation.json
 !/results/final-1/runs/*/patch.diff
+!/results/final-1/runs/*/profile_rounds.json
+# ablation batches: the same per-run files as final-1
+/results/ablation-*/runs/*/*
+!/results/ablation-*/runs/*/score.json
+!/results/ablation-*/runs/*/usage.json
+!/results/ablation-*/runs/*/activation.json
+!/results/ablation-*/runs/*/patch.diff
+!/results/ablation-*/runs/*/profile_rounds.json

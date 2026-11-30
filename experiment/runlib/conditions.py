@@ -1,12 +1,13 @@
 """Materialize a condition into a run root, and finish the cpph setup inside the run VM.
 
 none / pstack / superpowers come from experiment/baselines/install.py
-unchanged. cpph is built here on top of install.py's `none` layout:
+unchanged. cpph (and its ablation cpph-nostop) is built here on top of install.py's `none` layout:
 
   home/.agents/skills/cpp-perf/      copy of skill/cpp-perf
   cpph-harness/pyproject.toml,uv.lock the repository lock, so the guest venv matches it
   cpph-harness/harness/{bin,cpph}/    the CLI launcher and package (no tests, no demo)
-  cpph-harness/init-config.json       fixed `cpph init` config (experiment/cpph_config.json)
+  cpph-harness/init-config.json       fixed `cpph init` config (experiment/cpph_config.json;
+                                      cpph-nostop adds "profile_stop": {"enforce": false})
   codex-home/config.toml              [mcp_servers.cpph]
   env PATH                            cpph-harness/harness/bin first
 
@@ -24,6 +25,22 @@ import shutil
 from pathlib import Path
 
 from . import config
+
+# cpph-nostop: the skill sentences that describe the enforced stop rule, and their replacements.
+# Each must match exactly once, so a reworded skill fails loudly instead of silently diverging.
+NOSTOP_SKILL_EDITS = [
+    ("Once you have profiled, `deliver` refuses until the tracked command's profile on the delivered code "
+     "says to stop.",
+     "The stop rule is advice: `deliver` does not wait for it."),
+]
+
+
+def nostop_skill(text: str) -> str:
+    for old, new in NOSTOP_SKILL_EDITS:
+        if text.count(old) != 1:
+            raise ValueError(f"cpph-nostop: skill sentence not found exactly once: {old[:60]!r}")
+        text = text.replace(old, new)
+    return text
 
 GUEST_PATH = "/usr/local/bin:/usr/bin:/bin"
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
@@ -59,16 +76,16 @@ def mcp_config_toml(cpph_bin: Path, workspace: Path) -> str:
 
 
 def materialize(condition: str, run_root: Path, workspace: Path) -> dict:
-    if condition not in config.CONDITIONS:
+    if condition not in config.ALL_CONDITIONS:
         raise ValueError(f"unknown condition {condition}")
     inst = config.install()
-    base = "none" if condition == "cpph" else condition
+    base = "none" if condition in config.CPPH_CONDITIONS else condition
     rec = inst.materialize(base, config.HOST, run_root, inst.DEFAULT_CACHE, None, True)
     rec["condition"] = condition
     rec["argv"] = [a.replace("{workspace}", str(workspace)) for a in rec["argv"]] + git_writable_args(workspace)
     rec["workspace"] = str(workspace)
-    if condition == "cpph":
-        _add_cpph(rec, run_root, workspace)
+    if condition in config.CPPH_CONDITIONS:
+        _add_cpph(rec, run_root, workspace, nostop=condition == "cpph-nostop")
     roots = [run_root / d for d in ("home", "codex-home", "licenses", config.CPPH_GUEST_DIRNAME)]
     rec["files"] = [{"path": str(p.relative_to(run_root)), "sha256": _sha(p)}
                     for r in roots if r.exists() for p in sorted(r.rglob("*")) if p.is_file()]
@@ -76,27 +93,34 @@ def materialize(condition: str, run_root: Path, workspace: Path) -> dict:
     return rec
 
 
-def _add_cpph(rec: dict, run_root: Path, workspace: Path) -> None:
+def _add_cpph(rec: dict, run_root: Path, workspace: Path, nostop: bool = False) -> None:
     home, codex_home = run_root / "home", run_root / "codex-home"
-    shutil.copytree(config.SKILL_DIR, home / ".agents" / "skills" / "cpp-perf", ignore=SKIP)
+    skill = home / ".agents" / "skills" / "cpp-perf"
+    shutil.copytree(config.SKILL_DIR, skill, ignore=SKIP)
+    if nostop:
+        (skill / "SKILL.md").write_text(nostop_skill((skill / "SKILL.md").read_text()))
     h = run_root / config.CPPH_GUEST_DIRNAME
     (h / "harness").mkdir(parents=True)
     shutil.copy2(config.REPO_ROOT / "pyproject.toml", h / "pyproject.toml")
     shutil.copy2(config.REPO_ROOT / "uv.lock", h / "uv.lock")
     shutil.copytree(config.HARNESS_DIR / "bin", h / "harness" / "bin", ignore=SKIP)
     shutil.copytree(config.HARNESS_DIR / "cpph", h / "harness" / "cpph", ignore=SKIP)
-    shutil.copy2(config.CPPH_INIT_CONFIG, h / "init-config.json")
+    if nostop:
+        init_config = {**json.loads(config.CPPH_INIT_CONFIG.read_text()), "profile_stop": config.NOSTOP_PROFILE_STOP}
+        (h / "init-config.json").write_text(json.dumps(init_config, indent=2) + "\n")
+    else:
+        shutil.copy2(config.CPPH_INIT_CONFIG, h / "init-config.json")
     cpph_bin = h / "harness" / "bin" / "cpph"
     (codex_home / "config.toml").write_text(mcp_config_toml(cpph_bin, workspace))
     rec["env"]["PATH"] = f"{cpph_bin.parent}:{GUEST_PATH}"
     rec["prompt_prefix"] = config.CPPH_PREFIX
     rec["state_paths"] = list(config.CPPH_STATE_PATHS)
     rec["baseline"] = {
-        "name": "cpph (this repository)",
-        "source": "harness/ and skill/cpp-perf",
+        "name": "cpph, stop rule advisory (ablation)" if nostop else "cpph (this repository)",
+        "source": "harness/ and skill/cpp-perf" + (" with NOSTOP_SKILL_EDITS" if nostop else ""),
         "verdict": "controlled condition",
-        "skill_sha256": _sha(config.SKILL_DIR / "SKILL.md"),
-        "init_config_sha256": _sha(config.CPPH_INIT_CONFIG),
+        "skill_sha256": _sha(skill / "SKILL.md"),
+        "init_config_sha256": _sha(h / "init-config.json"),
         "uv_lock_sha256": _sha(config.REPO_ROOT / "uv.lock"),
     }
     rec["cpph"] = {"dir": str(h), "bin": str(cpph_bin), "init_config": str(h / "init-config.json"),

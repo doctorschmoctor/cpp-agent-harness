@@ -31,7 +31,16 @@ VM_DIR = EXPERIMENT / "vm"
 # The host directory is created mode 0700 by runvm.runs_root() (shared host).
 RUNS_ROOT = Path(json.loads((EXPERIMENT / "vm" / "host" / "host.json").read_text())["runs_root"])
 
-CONDITIONS = ("none", "cpph", "pstack", "superpowers")
+CONDITIONS = ("none", "cpph", "pstack", "superpowers")   # the frozen final-1 conditions
+
+# Ablation (after final-1, not part of the freeze): cpph with the profile stop rule made advisory.
+# Same harness, skill, prompt, and limits as cpph; `deliver` no longer waits for the stop rule, and
+# the skill's one sentence saying it does is replaced (conditions.NOSTOP_SKILL_EDITS).
+CPPH_CONDITIONS = ("cpph", "cpph-nostop")
+ABLATION_CONDITIONS = ("cpph", "cpph-nostop")
+ALL_CONDITIONS = CONDITIONS + ("cpph-nostop",)
+NOSTOP_PROFILE_STOP = {"enforce": False}
+ABLATION_REPEATS = 2
 HOST = "codex"
 
 # Fixed split (decision log 2026-11-17). Never drawn at random.
